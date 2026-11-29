@@ -1,0 +1,33 @@
+name: Measure MoveProof Accessibility (B5/B6)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/accessibility-evidence.yml
+      - accessibility/run-audit.mjs
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium and Playwright
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Run mobile-browser accessibility measurements
+        run: |
+          python3 -m http.server 8765 --directory docs >/tmp/moveproof-audit-server.log 2>&1 &
+          sleep 2
+          node accessibility/run-audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MoveProof_B5_B6_Accessibility_Evidence
+          path: accessibility-output/
+          if-no-files-found: warn
+          retention-days: 30
