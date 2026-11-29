@@ -29,6 +29,16 @@
     <div class="photo-view-controls"><button type="button" data-photo="out" aria-label="Zoom out">−</button><output id="photo-zoom-value">100%</output><button type="button" data-photo="in" aria-label="Zoom in">+</button><button type="button" data-photo="reset">Fit</button></div>
   </dialog>
   <input type="file" id="gallery-input" accept="image/*" hidden aria-label="Choose photograph from device">
+
+  <dialog id="room-complete-dialog" class="room-complete-dialog" aria-modal="true" aria-labelledby="room-complete-title" aria-describedby="room-complete-description">
+    <div class="room-complete-panel">
+      <div class="room-complete-mark" aria-hidden="true">✓</div>
+      <h2 id="room-complete-title">Room completed</h2>
+      <p id="room-complete-description">Choose the next selected room to inspect.</p>
+      <div id="room-complete-choices" class="room-complete-choices"></div>
+      <button type="button" id="room-complete-edit" class="outline-btn full">Back to room selection</button>
+    </div>
+  </dialog>
   <dialog id="confirm-dialog" class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description">
     <div class="confirm-panel">
       <div class="confirm-mark" aria-hidden="true">!</div>

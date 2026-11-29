@@ -13,10 +13,10 @@
   <link rel="apple-touch-icon" href="./icon-180.png">
   <meta name="description" content="MoveProof Qatar – local rental property condition inspection prototype">
   <title>MoveProof Qatar · iPhone Test</title>
-  <link rel="stylesheet" href="styles.css?v=mp-20261118-moveout-selector-v2">
+  <link rel="stylesheet" href="styles.css?v=mp-20261129-multiroom-v1">
   <script defer src="pwa-media.js"></script>
-  <script defer src="app.js?v=mp-20261118-moveout-selector-v2"></script>
-  <script defer src="pwa-init.js?v=mp-20261118-moveout-selector-v2"></script>
+  <script defer src="app.js?v=mp-20261129-multiroom-v1"></script>
+  <script defer src="pwa-init.js?v=mp-20261129-multiroom-v1"></script>
 </head>
 <body>
   <div class="ambient ambient-one" aria-hidden="true"></div>
@@ -46,6 +46,16 @@
     <div class="pwa-video-actions"><button type="button" id="pwa-video-share" class="action-btn">Share / Save copy</button><span>To save to Photos, use the iPhone share sheet.</span></div>
   </dialog>
   <input type="file" id="gallery-input" accept="image/*" hidden aria-label="Choose photograph from device">
+
+  <dialog id="room-complete-dialog" class="room-complete-dialog" aria-modal="true" aria-labelledby="room-complete-title" aria-describedby="room-complete-description">
+    <div class="room-complete-panel">
+      <div class="room-complete-mark" aria-hidden="true">✓</div>
+      <h2 id="room-complete-title">Room completed</h2>
+      <p id="room-complete-description">Choose the next selected room to inspect.</p>
+      <div id="room-complete-choices" class="room-complete-choices"></div>
+      <button type="button" id="room-complete-edit" class="outline-btn full">Back to room selection</button>
+    </div>
+  </dialog>
   <dialog id="confirm-dialog" class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description">
     <div class="confirm-panel">
       <div class="confirm-mark" aria-hidden="true">!</div>

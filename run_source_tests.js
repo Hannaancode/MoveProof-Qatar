@@ -139,7 +139,7 @@ test('Full-photo viewer and uncropped records are wired',()=>{
  assert.match(html,/id="photo-dialog"/);
  assert.match(css,/\.record-preview img\{height:100%;width:100%;object-fit:contain\}/);
 });
-test('New inspection creates draft',()=>{run("data.drafts=[];data.draft=null;data.type='move-in';startNew()");assert.equal(run('data.page'),'rooms');assert.equal(run('data.draft.selected.length'),1);assert.equal(run('data.drafts.length'),1)});
+test('New inspection creates draft',()=>{run("data.drafts=[];data.draft=null;data.type='move-in';startNew()");assert.equal(run('data.page'),'rooms');assert.equal(run('data.draft.selected.length'),0);assert.equal(run('data.openedRoom'),'');assert.equal(run('data.drafts.length'),1)});
 test('Starting another inspection preserves previous draft',()=>{
  const firstId=run('data.draft.id');
  run("data.type='move-out';startNew()");
@@ -181,7 +181,7 @@ test('Dashboard simplifies heading and provides Learn More',()=>{
 test('Learn More explains operation and local storage',()=>{run("nav('learn-more')");assert.match(el('app').innerHTML,/Inspect rooms and items/);assert.match(el('app').innerHTML,/does not provide cloud backup/)});
 
 test('Condition required for finishing',()=>assert.equal(run('checkDraft().canFinish'),false));
-test('Condition description field remains after editing',()=>{run("data.selectedKey='Bedroom::Wardrobe';data.draft.details['Bedroom::Wardrobe']={condition:'',description:'Loose door',notes:'',photo:null};nav('condition')");assert.match(el('app').innerHTML,/Loose door/)});
+test('Condition description field remains after editing',()=>{run("data.draft.selected=['Bedroom::Wardrobe'];data.selectedKey='Bedroom::Wardrobe';data.draft.details['Bedroom::Wardrobe']={condition:'',description:'Loose door',notes:'',photo:null};nav('condition')");assert.match(el('app').innerHTML,/Loose door/)});
 test('Damaged without photo is blocked',()=>{run("data.selectedKey='Bedroom::Wardrobe';detail().condition='Damaged';detail().photo=null;detail().ack=false;");assert.equal(run('checkDraft().missing.length'),1);assert.equal(run('checkDraft().canFinish'),false)});
 test('Missing photo acknowledgment unblocks',()=>{run("ack('Bedroom::Wardrobe')");assert.equal(run('checkDraft().canFinish'),true);assert.equal(run('data.draft.details["Bedroom::Wardrobe"].ack'),true)});
 test('Filling incomplete custom item blocks',()=>{run("data.draft.selected.push('Bedroom::Mirror')");assert.equal(run('checkDraft().canFinish'),false)});
@@ -277,10 +277,10 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261118-moveout-selector-v2/);
- assert.match(html,/app\.js\?v=mp-20261118-moveout-selector-v2/);
- assert.match(sw,/moveproof-ios-shell-2026-11-18-v14-moveout-selector/);
- assert.match(sw,/styles\.css\?v=mp-20261118-moveout-selector-v2/);
+ assert.match(html,/styles\.css\?v=mp-20261129-multiroom-v1/);
+ assert.match(html,/app\.js\?v=mp-20261129-multiroom-v1/);
+ assert.match(sw,/moveproof-ios-shell-2026-11-29-v15-multiroom/);
+ assert.match(sw,/styles\.css\?v=mp-20261129-multiroom-v1/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
@@ -374,14 +374,14 @@ test('Every secondary screen has immediate Main Menu access',()=>{
  }
 });
 test('Finishing an inspection opens a success screen with direct home',()=>{
- run("data.drafts=[];data.draft=null;data.propertyId='west-bay';data.type='move-in';startNew();data.selectedKey='Bedroom::Wardrobe';detail().condition='Good';finish()");
+ run("data.drafts=[];data.draft=null;data.propertyId='west-bay';data.type='move-in';startNew();data.draft.selected=['Bedroom::Wardrobe'];data.selectedKey='Bedroom::Wardrobe';detail().condition='Good';finish()");
  assert.equal(run('data.page'),'completed');
  assert.match(el('app').innerHTML,/Inspection saved successfully/);
  assert.match(el('app').innerHTML,/Return to Main Menu/);
  assert.match(el('app').innerHTML,/View saved inspection/);
 });
 test('Leaving an unfinished inspection via Home preserves the draft',()=>{
- run("data.drafts=[];data.draft=null;data.propertyId='al-sadd';data.type='move-in';startNew();detail().condition='Good';nav('dashboard')");
+ run("data.drafts=[];data.draft=null;data.propertyId='al-sadd';data.type='move-in';startNew();data.draft.selected=['Bedroom::Wardrobe'];data.selectedKey='Bedroom::Wardrobe';detail().condition='Good';nav('dashboard')");
  assert.equal(run('data.drafts.length'),1);
  assert.equal(run('data.draft.details["Bedroom::Wardrobe"].condition'),'Good');
  assert.ok(JSON.parse(storage.get('moveproof-qatar-prototype-v1')).drafts.length===1);
@@ -428,8 +428,8 @@ test('Finishing linked move-out updates the checklist and comparison state',()=>
  assert.doesNotMatch(el('app').innerHTML,/Record move-out condition/);
 }));
 test('Video evidence attaches as Gallery URI and does not insert video bytes into local storage',()=>{
- run("data.drafts=[];data.draft=null;data.propertyId='al-sadd';data.type='move-in';startNew()");
- run("nav('condition')");
+ run("data.drafts=[];data.draft=null;data.propertyId='al-sadd';data.type='move-in';startNew();data.draft.selected=[\'Bedroom::Wardrobe\'];data.selectedKey=\'Bedroom::Wardrobe\'");
+ run("nav(\'condition\')");
  const draftId=run('data.draft.id');const item='Bedroom::Wardrobe';
  run(`window.moveProofVideoSaved('${draftId}','${item}','content://media/external/video/media/12345')`);
  assert.equal(run('data.draft.details["Bedroom::Wardrobe"].videoUri'),'content://media/external/video/media/12345');
@@ -441,13 +441,13 @@ test('Damaged item with saved video counts as visual evidence',()=>{
  assert.equal(run('checkDraft().canFinish'),true);
 });
 test('A damaged item with video does not show missing-photo warnings during review',()=>{
- run("data.drafts=[];data.draft=null;data.propertyId='al-sadd';data.type='move-in';startNew();data.selectedKey='Bedroom::Wardrobe';detail().condition='Damaged';detail().photo=null;detail().videoUri='content://media/external/video/media/120';detail().ack=false;data.openedRoom='Bedroom';nav('review')");
+ run("data.drafts=[];data.draft=null;data.propertyId='al-sadd';data.type='move-in';startNew();data.draft.selected=['Bedroom::Wardrobe'];data.selectedKey='Bedroom::Wardrobe';detail().condition='Damaged';detail().photo=null;detail().videoUri='content://media/external/video/media/120';detail().ack=false;data.openedRoom='Bedroom';nav('review')");
  assert.equal(run('checkDraft().canFinish'),true);
  assert.match(el('app').innerHTML,/Review complete/);
  assert.doesNotMatch(el('app').innerHTML,/Missing visual evidence.*no photo or video/);
 });
 test('Record Video sends the draft and item identifiers to native Android',()=>{
- run("data.drafts=[];data.draft=null;data.propertyId='al-sadd';data.type='move-in';startNew()");
+ run("data.drafts=[];data.draft=null;data.propertyId='al-sadd';data.type='move-in';startNew();data.draft.selected=[\'Bedroom::Wardrobe\'];data.selectedKey=\'Bedroom::Wardrobe\'");
  const calls=[];ctx.window.MoveProofVideo={recordVideo:(draftId,key,autoStart)=>calls.push({draftId,key,autoStart}),openVideo:()=>{}};
  run('launchNativeVideo()');
  assert.equal(calls.length,1);
@@ -458,7 +458,7 @@ test('Record Video sends the draft and item identifiers to native Android',()=>{
 });
 test('Long press initiates in-app recorder with immediate recording',()=>{
  const calls=[];ctx.window.MoveProofVideo={recordVideo:(draftId,key,autoStart)=>calls.push({draftId,key,autoStart})};
- run("data.drafts=[];data.draft=null;startNew();launchNativeVideo(true)");
+ run("data.drafts=[];data.draft=null;startNew();data.draft.selected=[\'Bedroom::Wardrobe\'];data.selectedKey=\'Bedroom::Wardrobe\';launchNativeVideo(true)");
  assert.equal(calls.length,1);
  assert.equal(calls[0].autoStart,true);
  delete ctx.window.MoveProofVideo;
@@ -693,9 +693,98 @@ test('Both platforms include the new move-out choices',()=>{
   assert.match(source,/case 'moveout-independent'/);
  }
 });
+
+test('All room types begin closed and no items are selected by default',()=>{
+ run("data.drafts=[];data.draft=null;data.type='move-in';startNew()");
+ assert.equal(run('data.page'),'rooms');
+ assert.equal(run('data.draft.selected.length'),0);
+ assert.equal(run('data.openedRoom'),'');
+ const html=el('app').innerHTML;
+ assert.match(html,/Add another room/);
+ assert.match(html,/Other Room/);
+ assert.match(html,/Continue to condition recording/);
+ assert.match(html,/disabled/);
+ assert.doesNotMatch(html,/aria-expanded="true"[^>]*data-a="toggle-room"/);
+});
+test('Add multiple bedrooms and living rooms using room-specific default items',()=>{
+ run("openRoomForm('Bedroom')");
+ el('room-type').value='Bedroom';el('room-name').value='';
+ run('addRoomFromForm()');
+ assert.ok(run("draftRooms().some(r=>r.name==='Bedroom 2')"));
+ assert.ok(run("allItems('Bedroom 2').includes('Wardrobe')"));
+ assert.equal(run('data.draft.selected.length'),0);
+ run("openRoomForm('Living Room')");
+ el('room-type').value='Living Room';el('room-name').value='';
+ run('addRoomFromForm()');
+ assert.ok(run("draftRooms().some(r=>r.name==='Living Room 2')"));
+ assert.ok(run("allItems('Living Room 2').includes('Sofa')"));
+ run("openRoomForm('Bedroom')");
+ el('room-type').value='Bedroom';el('room-name').value='';
+ run('addRoomFromForm()');
+ assert.ok(run("draftRooms().some(r=>r.name==='Bedroom 3')"));
+ const storageJson=JSON.parse(storage.get('moveproof-qatar-prototype-v1'));
+ assert.ok(storageJson.drafts.some(d=>d.rooms.some(r=>r.name==='Bedroom 3')));
+});
+test('Other Room requires a name and creates a selectable custom room beside defaults',()=>{
+ run("openRoomForm('Other')");
+ el('room-type').value='Other';el('room-name').value='';
+ const lengthBefore=run('draftRooms().length');
+ run('addRoomFromForm()');
+ assert.equal(run('draftRooms().length'),lengthBefore);
+ el('room-name').value='Home Study';
+ run('addRoomFromForm()');
+ assert.ok(run("draftRooms().some(r=>r.name==='Home Study'&&r.type==='Other Room')"));
+ assert.equal(run('data.openedRoom'),'Home Study');
+ assert.match(el('app').innerHTML,/Home Study/);
+ assert.match(el('app').innerHTML,/Add custom item/);
+ assert.equal(run('data.draft.selected.length'),0);
+ run("openRoomForm('Other')");
+ el('room-type').value='Other';el('room-name').value='Home Study';
+ run('addRoomFromForm()');
+ assert.equal(run("draftRooms().filter(r=>r.name==='Home Study').length"),1);
+});
+test('Completing the final item in a room prompts for another selected room',()=>{
+ run("data.draft.selected=['Bedroom::Wardrobe','Bedroom 2::Wardrobe','Living Room 2::Sofa'];data.selectedKey='Bedroom::Wardrobe';data.openedRoom='Bedroom';data.draft.details={};");
+ run("detail().condition='Good';saveItem()");
+ assert.equal(el('room-complete-dialog').open,true);
+ assert.match(el('room-complete-title').textContent,/Bedroom completed/);
+ assert.match(el('room-complete-choices').innerHTML,/Bedroom 2/);
+ assert.match(el('room-complete-choices').innerHTML,/Living Room 2/);
+ const target={closest(){return {dataset:{roomNext:'Bedroom 2'}}}};
+ el('room-complete-dialog').handlers.click({target});
+ assert.equal(run('data.page'),'condition');
+ assert.equal(run('data.selectedKey'),'Bedroom 2::Wardrobe');
+ assert.equal(el('room-complete-dialog').open,false);
+});
+test('After completing the last room, Review Back navigates to condition step 3',()=>{
+ run("data.draft.details['Bedroom 2::Wardrobe']={condition:'Good',notes:'',photo:null,ack:false}");
+ run("data.draft.details['Living Room 2::Sofa']={condition:'Good',notes:'',photo:null,ack:false}");
+ run("data.selectedKey='Living Room 2::Sofa';selectNextItem()");
+ assert.equal(run('data.page'),'review');
+ assert.match(el('app').innerHTML,/data-a="nav" data-v="condition"/);
+ run("nav('condition')");
+ assert.equal(run('data.page'),'condition');
+ assert.match(el('app').innerHTML,/Item 3 of 3/);
+});
+test('Old drafts without room metadata retain their recorded room names',()=>{
+ run("data.draft.rooms=undefined;data.draft.selected=['Bedroom::Wardrobe','Balcony::Railing'];data.draft.custom=[{room:'Balcony',name:'Railing'}];data.openedRoom='';render()");
+ assert.ok(run("draftRooms().some(r=>r.name==='Bedroom')"));
+ assert.ok(run("draftRooms().some(r=>r.name==='Balcony')"));
+ assert.ok(run("allItems('Bedroom').includes('Wardrobe')"));
+});
+test('OFFLINE badge removed from Android and iPhone headers',()=>{
+ for(const file of ['app/src/main/assets/app.js','docs/app.js']){
+  const code=fs.readFileSync(path.join(__dirname,file),'utf8');
+  assert.doesNotMatch(code,/<span class="chip">OFFLINE<\/span>/);
+ }
+ for(const file of ['app/src/main/assets/index.html','docs/index.html']){
+  const html=fs.readFileSync(path.join(__dirname,file),'utf8');
+  assert.match(html,/id="room-complete-dialog"/);
+ }
+});
 (async()=>{
   try {
-    run("startNew();data.selectedKey='Bedroom::Wardrobe';nav('condition')");
+    run("startNew();data.draft.selected=['Bedroom::Wardrobe'];data.selectedKey='Bedroom::Wardrobe';nav('condition')");
     ctx.navigator.mediaDevices={getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})};
     el('camera-video').readyState=4;
     el('camera-video').videoWidth=640;

@@ -262,3 +262,19 @@ body{background:#FFFFFF;color:var(--ink)}
 .moveout-selector-choice:hover{background:var(--sand-tint)}
 .moveout-selector-choice:focus-visible{outline:3px solid #8a153855;outline-offset:2px}
 .moveout-selector-section .item-badge{background:var(--sand);color:var(--wine)}
+
+/* Dynamic room instances and completion handoff; existing palette retained. */
+.room-add-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+.room-add-actions .outline-btn{min-width:0;min-height:47px;font-size:12px;gap:5px;padding:10px 7px}
+.room-add-form{margin-top:12px;background:var(--sand-tint)}
+.room-add-form .field-label{margin:13px 0 6px}
+.room-add-form-buttons{margin-top:14px}
+.room-complete-dialog{position:fixed;inset:0;width:min(92vw,430px);max-height:82dvh;margin:auto;padding:0;border:0;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 22px 90px #22132357;overflow:auto}
+.room-complete-dialog::backdrop{background:rgba(15,17,24,.68)}
+.room-complete-panel{padding:25px 20px 20px;text-align:center}
+.room-complete-mark{width:49px;height:49px;border-radius:50%;margin:0 auto 13px;display:grid;place-items:center;background:var(--sand);color:var(--wine);font-size:26px;font-weight:800}
+.room-complete-panel h2{font-size:19px;font-weight:800;line-height:1.3;margin:0 0 8px}
+.room-complete-panel p{font-size:13px;color:var(--secondary);line-height:1.6;margin:0 0 15px}
+.room-complete-choices{display:grid;gap:9px;margin-bottom:14px}
+.room-next-choice{min-height:47px}
+@media(max-width:365px){.room-add-actions{grid-template-columns:1fr}.room-add-actions .outline-btn{font-size:12px}}

@@ -52,12 +52,12 @@ const propAddress=x=>{const p=propertyById(x);if(!p)return '';return [p.zone&&`Z
 const stored=(()=>{try{return JSON.parse(localStorage.getItem(STORE)||'null');}catch{return null}})();
 const storedDrafts=(Array.isArray(stored?.drafts)?stored.drafts:(stored?.draft?[stored.draft]:[])).filter(d=>d&&typeof d==='object'&&d.id&&Array.isArray(d.selected)&&d.details);
 const activeDraft=storedDrafts.find(d=>d.id===stored?.activeDraftId)||(stored?.draft?storedDrafts[0]:null);
-const data={properties:Array.isArray(stored?.properties)&&stored.properties.some(p=>p&&p.id)?stored.properties.filter(p=>p&&p.id):structuredClone(DEFAULT_PROPERTIES),showPropertyForm:false,editingPropertyId:null,deletePropertyMode:false,propertyMenuOpen:false,moveoutIndependentOpen:false,records:Array.isArray(stored?.records)?stored.records.filter(isRealRecord):[],drafts:storedDrafts,draft:activeDraft,propertyId:stored?.propertyId||'al-sadd',type:stored?.type||'move-in',page:'dashboard',openedRoom:'Bedroom',customFormRoom:null,selectedKey:null,returnReview:false,photoError:'',skipPhoto:false,recordsProperty:stored?.propertyId||'al-sadd',recordsItem:'Bedroom::Wardrobe',recordsRoom:'',recordsDeleteOpen:false,lastFinishedId:null,toastTimer:null,cameraStream:null};
+const data={properties:Array.isArray(stored?.properties)&&stored.properties.some(p=>p&&p.id)?stored.properties.filter(p=>p&&p.id):structuredClone(DEFAULT_PROPERTIES),showPropertyForm:false,editingPropertyId:null,deletePropertyMode:false,propertyMenuOpen:false,moveoutIndependentOpen:false,records:Array.isArray(stored?.records)?stored.records.filter(isRealRecord):[],drafts:storedDrafts,draft:activeDraft,propertyId:stored?.propertyId||'al-sadd',type:stored?.type||'move-in',page:'dashboard',openedRoom:'',roomFormOpen:false,roomFormType:'Other',customFormRoom:null,selectedKey:null,returnReview:false,photoError:'',skipPhoto:false,recordsProperty:stored?.propertyId||'al-sadd',recordsItem:'Bedroom::Wardrobe',recordsRoom:'',recordsDeleteOpen:false,lastFinishedId:null,toastTimer:null,cameraStream:null};
 const app=document.getElementById('app');const dlg=document.getElementById('camera-dialog');const video=document.getElementById('camera-video');const gallery=document.getElementById('gallery-input');
 function persist(){try{if(data.draft)data.draft.updatedAt=new Date().toISOString();localStorage.setItem(STORE,JSON.stringify({properties:data.properties,records:data.records,drafts:data.drafts,activeDraftId:data.draft?.id||null,propertyId:data.propertyId,type:data.type}));return true}catch(err){toast('Storage limit reached. Photos may not survive a refresh; try fewer or smaller pictures.');return false}}
 function toast(message){const t=document.getElementById('toast');t.textContent=message;t.classList.add('show');clearTimeout(data.toastTimer);data.toastTimer=setTimeout(()=>t.classList.remove('show'),4000)}
 function nav(page){if(page==='dashboard'&&data.draft)persist();if(page!=='dashboard'){data.propertyMenuOpen=false;data.deletePropertyMode=false}if(page!=='record-items')data.recordsDeleteOpen=false;if(page!=='moveout-select')data.moveoutIndependentOpen=false;stopCamera();data.page=page;data.photoError='';render();window.scrollTo(0,0)}
-function header(){return `<header class="topbar"><div class="brand"><div class="brandmark">${ico('home',22)}</div><div class="brandname">MoveProof <span style="font-weight:500">Qatar</span></div></div><span class="chip">OFFLINE</span></header>`}
+function header(){return `<header class="topbar"><div class="brand"><div class="brandmark">${ico('home',22)}</div><div class="brandname">MoveProof <span style="font-weight:500">Qatar</span></div></div></header>`}
 function navhead(title,sub,back='dashboard'){return `<div class="nav-header"><button type="button" class="back-icon" data-a="nav" data-v="${back}" aria-label="Back to previous screen">${ico('arrow',20)}</button><div class="nav-copy"><h1 class="nav-title">${escapeHtml(title)}</h1>${sub?`<div class="nav-sub">${escapeHtml(sub)}</div>`:''}</div><button type="button" class="home-icon" data-a="nav" data-v="dashboard" aria-label="Go directly to main menu" title="Main menu">${ico('home',20)}</button></div>`}
 function stepper(active){const names=['Type','Rooms & Items','Inspect','Review'];return `<div class="stepper" aria-label="Inspection progress">${names.map((n,i)=>`<div class="step ${active===i+1?'active':active>i+1?'done':''}" ${active===i+1?'aria-current="step"':''}><div class="num">${active>i+1?ico('check',15):i+1}</div><span>${n}</span></div>`).join('')}</div>`}
 function footer(content){return `<div class="sticky-foot">${content}</div>`}
@@ -154,27 +154,26 @@ function startIndependentMoveOut(propertyId){
  const existing=data.drafts.find(d=>d.propertyId===propertyId&&d.type==='move-out'&&!d.baselineId&&!d.rentalPeriodId);
  if(existing){resumeDraft(existing.id);return}
  const oldDraft=data.draft,oldPropertyId=data.propertyId,oldType=data.type;
- const key=itemKey('Bedroom','Wardrobe');
- const created={id:id(),propertyId,type:'move-out',rentalPeriodId:null,baselineId:null,startedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),selected:[key],custom:[],details:{}};
+ const created={id:id(),propertyId,type:'move-out',rentalPeriodId:null,baselineId:null,startedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),selected:[],custom:[],rooms:baseDraftRooms(),details:{}};
  data.drafts.push(created);data.draft=created;data.propertyId=propertyId;data.type='move-out';
  if(!persist()){
   data.drafts=data.drafts.filter(d=>d.id!==created.id);
   data.draft=oldDraft;data.propertyId=oldPropertyId;data.type=oldType;return;
  }
- data.openedRoom='Bedroom';data.selectedKey=key;data.returnReview=false;
+ data.openedRoom='';data.selectedKey=null;data.returnReview=false;
  nav('rooms');
 }
 
 function startNew(){
   const status=data.type==='move-out'?moveOutState(data.propertyId):null;
-  const selected=status?.missing.length?[...status.missing]:[itemKey('Bedroom','Wardrobe')];
+  const selected=[];
   const custom=selected.filter(key=>!isStandardKey(key)).map(key=>{const found=status?.baseline? savedItemsInRecord(status.baseline).find(item=>item.key===key):null;return {...parseKey(key),category:found?.category||'',notes:''}});
-  const created={id:id(),propertyId:data.propertyId,type:data.type,rentalPeriodId:data.type==='move-in'?'rental-'+id():(status?.periodId||null),baselineId:status?.baseline?.id||null,startedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),selected,custom,details:{}};
+  const created={id:id(),propertyId:data.propertyId,type:data.type,rentalPeriodId:data.type==='move-in'?'rental-'+id():(status?.periodId||null),baselineId:status?.baseline?.id||null,startedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),selected,custom,rooms:baseDraftRooms(),details:{}};
  const previous=data.draft;
  data.drafts.push(created);
  data.draft=created;
  if(!persist()){data.drafts.pop();data.draft=previous;return}
- data.openedRoom='Bedroom';data.selectedKey=created.selected[0];data.returnReview=false;
+ data.openedRoom='';data.selectedKey=null;data.returnReview=false;
  nav('rooms');
 }
 function resumeDraft(draftId){
@@ -183,7 +182,7 @@ function resumeDraft(draftId){
  data.draft=draft;
  data.propertyId=draft.propertyId;
  data.type=draft.type;
- data.openedRoom=parseKey(draft.selected[0]||'Bedroom::Wardrobe').room;
+ data.openedRoom=draft.selected.length?parseKey(draft.selected[0]).room:'';
  data.selectedKey=draft.selected[0]||null;
  data.returnReview=false;
  persist();nav('rooms');
@@ -281,13 +280,70 @@ function draftsPage(){
 }
 function learnMore(){return `${header()}<div class="page">${navhead('How MoveProof works','A simple guide to inspections')}<div class="eyebrow">About this app</div><h2 class="flow-title">Record the condition of your home</h2><p class="subhead">MoveProof helps renters create a private, dated record of a property's visible condition, especially when moving in or moving out.</p><div class="guide-stack"><section class="guide-step"><span class="guide-number">1</span><div><h3>Choose your property</h3><p>Add your apartment or villa and select move-in or move-out.</p></div></section><section class="guide-step"><span class="guide-number">2</span><div><h3>Inspect rooms and items</h3><p>Select items, mark their condition and add photographs or written notes. You can save multiple unfinished inspections as drafts.</p></div></section><section class="guide-step"><span class="guide-number">3</span><div><h3>Review your records</h3><p>Finish the inspection to save a dated record. Browse it by property, room and item, and compare move-in and move-out records when both exist.</p></div></section></div><div class="notice neutral">${ico('info',18)}<div class="notice-body">Records are kept on this device. This app does not provide cloud backup or determine legal responsibility for damage.</div></div><button type="button" class="action-btn full" data-a="nav" data-v="dashboard" style="margin-top:22px">Back to inspection workspace</button></div>`}
 
-function allItems(room){const src=ROOMS.find(r=>r.name===room);return [...(src?.items||[]),...(data.draft?.custom||[]).filter(x=>x.room===room).map(x=>x.name)]}
-function isStandardKey(key){const {room,name}=parseKey(key);return !!ROOMS.find(r=>r.name===room)?.items.includes(name)}
-function draftRooms(){const extras=[...new Set((data.draft?.custom||[]).map(x=>x.room))].filter(room=>!ROOMS.some(r=>r.name===room));return [...ROOMS,...extras.map(name=>({name,icon:'folder',items:[]}))]}
+
+function baseDraftRooms(){return ROOMS.filter(r=>r.name!=='Other Room').map(r=>({name:r.name,type:r.name}))}
+function roomTypeFromName(name){
+ const found=ROOMS.find(r=>r.name!=='Other Room'&&(r.name===name||(name.startsWith(r.name+' ')&&/^\d+$/.test(name.slice(r.name.length+1)))));
+ return found?.name||'Other';
+}
+function roomTemplate(type){return ROOMS.find(r=>r.name===type)||ROOMS[ROOMS.length-1]}
+function draftRooms(){
+ const dr=data.draft;if(!dr)return [];
+ const configured=Array.isArray(dr.rooms)?dr.rooms:baseDraftRooms();
+ const result=[],seen=new Set();
+ for(const r of configured){
+  if(!r||typeof r.name!=='string'||!r.name.trim()||seen.has(r.name))continue;
+  seen.add(r.name);const type=roomTemplate(r.type||roomTypeFromName(r.name));
+  result.push({name:r.name,type:type.name,icon:type.icon,items:type.items});
+ }
+ const extras=[...(dr.selected||[]).map(k=>parseKey(k).room),...(dr.custom||[]).map(x=>x.room)];
+ for(const name of extras){
+  if(!name||seen.has(name))continue;
+  seen.add(name);const type=roomTemplate(roomTypeFromName(name));
+  result.push({name,type:type.name,icon:type.icon,items:type.items});
+ }
+ return result;
+}
+function allItems(room){
+ const descriptor=draftRooms().find(r=>r.name===room);
+ const template=roomTemplate(descriptor?.type||roomTypeFromName(room));
+ return [...new Set([...(template.items||[]),...(data.draft?.custom||[]).filter(x=>x.room===room).map(x=>x.name)])];
+}
+function isStandardKey(key){
+ const {room,name}=parseKey(key);
+ return roomTemplate(draftRooms().find(r=>r.name===room)?.type||roomTypeFromName(room)).items.includes(name);
+}
+function openRoomForm(type='Other'){
+ if(!data.draft)return;
+ data.roomFormOpen=true;data.roomFormType=ROOMS.some(r=>r.name===type)?type:'Other';
+ render();setTimeout(()=>document.getElementById('room-name')?.focus(),0);
+}
+function addRoomFromForm(){
+ if(!data.draft)return;
+ const type=document.getElementById('room-type')?.value||'Other';
+ if(!['Living Room','Bedroom','Kitchen','Bathroom','Other'].includes(type)){toast('Choose a valid room type.');return}
+ let name=(document.getElementById('room-name')?.value||'').trim().replace(/\s+/g,' ');
+ const existing=draftRooms();
+ if(!name){
+  if(type==='Other'){toast('Enter a name for the other room.');return}
+  let number=2;while(existing.some(r=>r.name.toLowerCase()===(type+' '+number).toLowerCase()))number++;
+  name=type+' '+number;
+ }
+ if(name.length>55||name.includes('::')||/[<>\r\n]/.test(name)){toast('Enter a valid room name up to 55 characters.');return}
+ if(existing.some(r=>r.name.toLowerCase()===name.toLowerCase())){toast('That room name already exists.');return}
+ const oldRooms=data.draft.rooms;
+ data.draft.rooms=[...existing.map(r=>({name:r.name,type:r.type})),{name,type}];
+ if(!persist()){data.draft.rooms=oldRooms;return}
+ data.roomFormOpen=false;data.openedRoom=name;data.customFormRoom=null;render();toast(name+' added');
+}
+
 function moveInReference(draft,key){if(draft?.type!=='move-out')return '';const baseline=data.records.find(r=>r.id===draft.baselineId&&r.type==='move-in');const item=savedItemsInRecord(baseline).find(it=>it.key===key);if(!item)return '';return `<section class="section-card baseline-card"><h3>Recorded at move-in · ${escapeHtml(fmtDate(baseline.date))}</h3><div class="baseline-info"><span class="pill">${escapeHtml(item.condition)}</span>${item.description?`<p>${escapeHtml(item.description)}</p>`:''}${item.notes?`<p>${escapeHtml(item.notes)}</p>`:''}${item.photo?`<button type="button" class="outline-btn button-inline" data-a="view-photo" data-v="${escapeHtml(baseline.id)}" data-k="${escapeHtml(key)}">${ico('image',15)} View move-in photo</button>`:''}${item.videoUri?`<button type="button" class="outline-btn button-inline" data-a="play-video" data-v="${escapeHtml(item.videoUri)}">${ico('video',15)} View move-in video</button>`:''}</div><p class="small-meta">Use this as a reference. Record the condition you see today rather than copying it.</p></section>`}
 
-function rooms(){if(!data.draft){nav('dashboard');return ''}return `${header()}<div class="page">${navhead('Rooms & items',`${propName(data.draft.propertyId)} · ${data.draft.type==='move-in'?'Move-in':'Move-out'}`)}${stepper(2)}<div class="eyebrow">Step 02 · Choose what to inspect</div><h2 style="font-size:20px;letter-spacing:-.6px;margin:7px 0 6px">Select rooms and items</h2><p class="subhead">Expand a room and check the items you want to document.</p>
+function rooms(){if(!data.draft){nav('dashboard');return ''}return `${header()}<div class="page">${navhead('Rooms & items',`${propName(data.draft.propertyId)} · ${data.draft.type==='move-in'?'Move-in':'Move-out'}`)}${stepper(2)}<div class="eyebrow">Step 02 · Choose what to inspect</div><h2 style="font-size:20px;letter-spacing:-.6px;margin:7px 0 6px">Select rooms and items</h2><p class="subhead">Expand a room and check the items you want to document. No items are selected by default.</p>
 ${draftRooms().map(r=>{const open=data.openedRoom===r.name;const selectedCount=(data.draft.selected||[]).filter(k=>parseKey(k).room===r.name).length;return `<section class="room-card"><button type="button" class="room-head" data-a="toggle-room" data-v="${escapeHtml(r.name)}" aria-expanded="${open}"><span class="room-icon">${ico(r.icon,19)}</span><strong>${escapeHtml(r.name)}</strong>${selectedCount?`<small>${selectedCount} selected</small>`:''}${ico(open?'up':'down',17)}</button>${open?`<div class="room-body">${allItems(r.name).map(n=>{const key=itemKey(r.name,n);return `<label class="item-line"><input type="checkbox" data-field="item-check" value="${escapeHtml(key)}" ${data.draft.selected.includes(key)?'checked':''}><span class="item-name">${escapeHtml(n)}</span>${(data.draft.details[key]?.condition)?`<span class="selected-note">Recorded</span>`:''}</label>`}).join('')}${!allItems(r.name).length?`<p class="small-meta">No preset items. Add your own item below.</p>`:''}${data.customFormRoom===r.name?`<div class="inline-form"><div class="inline-form-title"><span>Add custom item</span><span class="mini-label">Optional</span></div><div class="form-grid"><div><label class="field-label" for="custom-name">Item name</label><input id="custom-name" class="input" placeholder="e.g. Mirror, light switch" maxlength="55"></div><div><label class="field-label" for="custom-category">Category (optional)</label><select id="custom-category" class="select"><option value="">Select category</option><option>Furniture</option><option>Fixture</option><option>Other</option></select></div><div><label class="field-label" for="custom-notes">Notes (optional)</label><textarea id="custom-notes" class="textarea" placeholder="Any additional details"></textarea></div><div class="row-actions"><button type="button" class="outline-btn button-inline" data-a="custom-cancel">Cancel</button><button type="button" class="action-btn button-inline" data-a="custom-add">${ico('plus',15)} Add item</button></div></div></div>`:`<button type="button" class="outline-btn full button-inline" style="margin-top:11px" data-a="custom-open" data-v="${escapeHtml(r.name)}">${ico('plus',16)} Add custom item</button>`}</div>`:''}</section>`}).join('')}
+
+<div class="room-add-actions"><button type="button" class="outline-btn full" data-a="room-form-open" data-v="Bedroom">${ico('plus',16)} Add another room</button><button type="button" class="outline-btn full" data-a="room-form-open" data-v="Other">${ico('plus',16)} Other Room · name it</button></div>
+${data.roomFormOpen?`<section class="section-card room-add-form" aria-label="Add room"><h3>Add room</h3><label class="field-label" for="room-type">Room type</label><select id="room-type" class="select">${['Living Room','Bedroom','Kitchen','Bathroom','Other'].map(t=>`<option value="${t}" ${t===data.roomFormType?'selected':''}>${t==='Other'?'Other Room':t}</option>`).join('')}</select><label class="field-label" for="room-name">Room name (required for Other Room)</label><input id="room-name" class="input" maxlength="55" placeholder="e.g. Bedroom 2, Guest Room, Study" autocomplete="off"><div class="row-actions room-add-form-buttons"><button type="button" class="outline-btn" data-a="room-form-cancel">Cancel</button><button type="button" class="action-btn" data-a="room-form-save">${ico('plus',15)} Add room</button></div></section>`:''}
 <p class="footer-note">${data.draft.selected.length} item(s) selected · You can revise this list later.</p>${footer(`<button type="button" class="action-btn full" data-a="rooms-next" ${!data.draft.selected.length?'disabled':''}>Continue to condition recording ${ico('chevron',17)}</button>`)}</div>`}
 function detail(){if(!data.draft)return null;const key=data.selectedKey||data.draft.selected[0];if(!key)return null;return data.draft.details[key]||(data.draft.details[key]={condition:'',description:'',notes:'',photo:null,ack:false,timestamp:null,skipPhoto:false})}
 function condition(){if(!data.draft){nav('dashboard');return ''}if(!data.draft.selected.includes(data.selectedKey))data.selectedKey=data.draft.selected[0];const k=data.selectedKey;const {room,name}=parseKey(k);const d=detail();const n=data.draft.selected.indexOf(k);return `${header()}<div class="page">${navhead(`${name}`,`${room} · Item ${n+1} of ${data.draft.selected.length}`,'rooms')}${stepper(3)}<div class="eyebrow">Step 03 · Capture condition</div><h2 style="font-size:20px;margin:7px 0 3px;letter-spacing:-.6px">What is the item's condition?</h2><p class="subhead">Choose an option, add photos or notes, and save.</p>${moveInReference(data.draft,k)}
@@ -298,7 +354,7 @@ ${data.photoError?`<div class="notice error" role="alert">${ico('alert',19)}<div
 ${footer(`<div class="row-actions"><button type="button" class="outline-btn" data-a="nav" data-v="${data.returnReview?'review':'rooms'}">Back</button><button type="button" class="action-btn" data-a="save-item">Save item ${ico('chevron',16)}</button></div>`)}</div>`}
 function checkDraft(){const dr=data.draft;if(!dr)return {total:0,done:0,missing:[],incomplete:[],canFinish:false};const selected=dr.selected;const incomplete=selected.filter(k=>!dr.details[k]?.condition);const missing=selected.filter(k=>dr.details[k]?.condition==='Damaged'&&!dr.details[k]?.photo&&!dr.details[k]?.videoUri&&!dr.details[k]?.ack);return {total:selected.length,done:selected.length-incomplete.length,missing,incomplete,canFinish:selected.length>0&&!incomplete.length&&!missing.length}}
 function statusFor(k){const d=data.draft.details[k];if(!d?.condition)return ['Incomplete','neutral','info'];if(d.condition==='Damaged'&&!d.photo&&!d.videoUri&&!d.ack)return ['Missing visual evidence','warning','alert'];if(d.condition==='Damaged'&&!d.photo&&!d.videoUri&&d.ack)return ['Acknowledged','success','check'];return ['Complete','success','check']}
-function review(){if(!data.draft){nav('dashboard');return ''}const c=checkDraft();const pct=Math.round(c.done/Math.max(1,c.total)*100);return `${header()}<div class="page">${navhead('Review inspection',`${propName(data.draft.propertyId)} · ${data.draft.type==='move-in'?'Move-in':'Move-out'}`,'rooms')}${stepper(4)}<div class="eyebrow">Step 04 · Check everything</div><h2 style="font-size:21px;letter-spacing:-.5px;margin:8px 0 7px">Ready to finish?</h2><p class="subhead">Resolve incomplete items and acknowledge any damaged item without a photo or video.</p>
+function review(){if(!data.draft){nav('dashboard');return ''}const c=checkDraft();const pct=Math.round(c.done/Math.max(1,c.total)*100);return `${header()}<div class="page">${navhead('Review inspection',`${propName(data.draft.propertyId)} · ${data.draft.type==='move-in'?'Move-in':'Move-out'}`,'condition')}${stepper(4)}<div class="eyebrow">Step 04 · Check everything</div><h2 style="font-size:21px;letter-spacing:-.5px;margin:8px 0 7px">Ready to finish?</h2><p class="subhead">Resolve incomplete items and acknowledge any damaged item without a photo or video.</p>
 <div class="progress-line"><div class="progress-track" role="progressbar" aria-valuenow="${c.done}" aria-valuemin="0" aria-valuemax="${c.total}"><div class="progress-bar" style="width:${pct}%"></div></div><span class="progress-label">${c.done} / ${c.total} recorded</span></div>
 ${draftRooms().filter(r=>data.draft.selected.some(k=>parseKey(k).room===r.name)).map(r=>{const keys=data.draft.selected.filter(k=>parseKey(k).room===r.name);const expanded=data.openedRoom===r.name;return `<section class="review-room"><button type="button" class="review-head" data-a="toggle-review-room" data-v="${escapeHtml(r.name)}" aria-expanded="${expanded}"><span style="color:var(--wine)">${ico(r.icon,18)}</span><strong>${escapeHtml(r.name)}</strong><span class="count">${keys.length} items</span>${ico(expanded?'up':'down',17)}</button>${expanded?`<div class="review-lines">${keys.map(k=>{const {name}=parseKey(k);const [label,tone,symbol]=statusFor(k);const d=data.draft.details[k];const needsPhoto=d?.condition==='Damaged'&&!d?.photo&&!d?.videoUri&&!d?.ack;return `<div><button type="button" class="review-item" data-a="edit-item" data-v="${escapeHtml(k)}"><span style="color:#87909b">${ico('file',16)}</span><span>${escapeHtml(name)}</span><span class="status ${tone}">${ico(symbol,14)} ${label}</span>${ico('chevron',14)}</button>${needsPhoto?`<div class="review-inline"><div class="notice" role="alert">${ico('alert',19)}<div class="notice-body"><strong>Missing visual evidence</strong><div>“${escapeHtml(name)}” is marked Damaged but has no photo or video. Add visual evidence or explicitly acknowledge the omission.</div><div class="notice-actions"><button type="button" class="outline-btn" data-a="edit-item" data-v="${escapeHtml(k)}">${ico('camera',14)} Add evidence</button><button type="button" class="outline-btn" data-a="ack" data-v="${escapeHtml(k)}">${ico('check',14)} Acknowledge</button></div></div></div></div>`:d?.condition==='Damaged'&&!d?.photo&&!d?.videoUri&&d?.ack?`<div class="notice success" style="margin:7px 0 11px">${ico('check',17)} <span>Missing visual evidence explicitly acknowledged for this item.</span></div>`:''}</div>`}).join('')}</div>`:''}</section>`}).join('')}
 ${!c.canFinish?`<div class="notice neutral" role="status">${ico('lock',18)}<div class="notice-body"><strong>Finish inspection unavailable</strong>${c.incomplete.length?`${c.incomplete.length} item(s) need a condition. `:''}${c.missing.length?`${c.missing.length} damaged item(s) need a photo, video or acknowledgment.`:''}</div></div>`:`<div class="notice success">${ico('shield',18)}<div class="notice-body"><strong>Review complete</strong>All required conditions have been recorded and photo exceptions are resolved.</div></div>`}
@@ -322,7 +378,7 @@ function startMoveOutFromHistory(propertyId, requested){
  if(!missing.length){toast('There are no missing move-out conditions for this selection.');return}
  data.propertyId=propertyId;data.type='move-out';
  let draft=data.drafts.find(d=>d.propertyId===propertyId&&d.type==='move-out'&&d.rentalPeriodId===state.periodId);
- if(!draft){draft={id:id(),propertyId,type:'move-out',rentalPeriodId:state.periodId,baselineId:state.baseline.id,startedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),selected:[],custom:[],details:{}};data.drafts.push(draft)}
+ if(!draft){draft={id:id(),propertyId,type:'move-out',rentalPeriodId:state.periodId,baselineId:state.baseline.id,startedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),selected:[],custom:[],rooms:[...new Set(state.keys.map(k=>parseKey(k).room))].map(name=>({name,type:roomTypeFromName(name)})),details:{}};data.drafts.push(draft)}
  draft.baselineId=state.baseline.id;
  for(const key of missing){
   if(!draft.selected.includes(key))draft.selected.push(key);
@@ -461,7 +517,39 @@ photoStage.addEventListener('pointercancel',clearPhotoPointer);
 photoStage.addEventListener('dblclick',()=>zoomPhoto(photoState.scale>1?1:2));
 function completedPage(){const rec=data.records.find(r=>r.id===data.lastFinishedId);return `${header()}<div class="page finished-page">${navhead('Inspection completed','Your record is saved')}<div class="completed-panel">${ico('check',34)}<h2>Inspection saved successfully</h2><p>${rec?`${escapeHtml(propName(rec.propertyId))} · ${rec.type==='move-in'?'Move-in':'Move-out'} · ${rec.items.length} documented item${rec.items.length===1?'':'s'}`:'Your inspection is saved on this device.'}</p></div><button class="action-btn full" data-a="nav" data-v="dashboard">${ico('home',18)} Return to Main Menu</button><button class="outline-btn full" style="margin-top:10px" data-a="view-completed-record">${ico('folder',17)} View saved inspection</button><p class="footer-note">Your inspection remains on this device. Back up important evidence separately.</p></div>`}
 function render(){let contents='';if(data.page==='dashboard')contents=dashboard();else if(data.page==='rooms')contents=rooms();else if(data.page==='condition')contents=condition();else if(data.page==='review')contents=review();else if(data.page==='drafts')contents=draftsPage();else if(data.page==='moveout-select')contents=moveOutSelectionPage();else if(data.page==='learn-more')contents=learnMore();else if(data.page==='record-properties')contents=recordsProperties();else if(data.page==='record-items')contents=recordsItems();else if(data.page==='record-detail')contents=recordDetail();else if(data.page==='completed')contents=completedPage();app.innerHTML=contents}
-function selectNextItem(){const dr=data.draft;if(!dr)return;const idx=dr.selected.indexOf(data.selectedKey);const next=dr.selected.slice(idx+1).find(k=>!dr.details[k]?.condition);if(next){data.selectedKey=next;data.returnReview=false;nav('condition')}else{data.openedRoom=parseKey(data.selectedKey).room;nav('review')}}
+
+const roomCompleteDialog=document.getElementById('room-complete-dialog');
+let pendingNextRooms=[];
+function showRoomCompletion(completed,nextRooms){
+ pendingNextRooms=[...nextRooms];
+ document.getElementById('room-complete-title').textContent=completed+' completed';
+ document.getElementById('room-complete-description').textContent='Choose the next selected room to inspect.';
+ document.getElementById('room-complete-choices').innerHTML=pendingNextRooms.map(room=>{
+  const count=data.draft.selected.filter(k=>parseKey(k).room===room&&!data.draft.details[k]?.condition).length;
+  return '<button type="button" class="action-btn full room-next-choice" data-room-next="'+escapeHtml(room)+'">'+escapeHtml(room)+' · '+count+' remaining item'+(count===1?'':'s')+'</button>';
+ }).join('');
+ if(!roomCompleteDialog.open)roomCompleteDialog.showModal();
+}
+roomCompleteDialog.addEventListener('click',e=>{
+ const room=e.target.closest('[data-room-next]')?.dataset.roomNext;
+ if(!room||!pendingNextRooms.includes(room))return;
+ const next=data.draft?.selected.find(k=>parseKey(k).room===room&&!data.draft.details[k]?.condition);
+ if(!next)return;
+ roomCompleteDialog.close();data.selectedKey=next;data.openedRoom=room;data.returnReview=false;nav('condition');
+});
+document.getElementById('room-complete-edit').addEventListener('click',()=>{roomCompleteDialog.close();nav('rooms')});
+roomCompleteDialog.addEventListener('close',()=>{pendingNextRooms=[]});
+
+function selectNextItem(){
+ const dr=data.draft;if(!dr)return;
+ const currentRoom=parseKey(data.selectedKey).room;
+ const incomplete=dr.selected.filter(k=>!dr.details[k]?.condition);
+ const same=incomplete.find(k=>parseKey(k).room===currentRoom);
+ if(same){data.selectedKey=same;data.returnReview=false;nav('condition');return}
+ const waiting=[...new Set(incomplete.map(k=>parseKey(k).room))];
+ if(waiting.length){showRoomCompletion(currentRoom,waiting);return}
+ data.openedRoom=currentRoom;nav('review');
+}
 function saveItem(){const d=detail();if(!d?.condition){toast('Choose Good, Damaged or Unsure before saving this item.');document.querySelector('input[name="condition"]')?.focus();return}d.timestamp=new Date().toISOString();if(d.photo||d.videoUri)d.ack=false;data.draft.details[data.selectedKey]=d;persist();toast('Item condition saved');if(data.returnReview){data.returnReview=false;data.openedRoom=parseKey(data.selectedKey).room;nav('review')}else selectNextItem()}
 function editItem(key){data.selectedKey=key;data.returnReview=true;nav('condition')}
 function ack(key){const d=data.draft?.details[key];if(d?.condition!=='Damaged'||d.photo||d.videoUri)return;d.ack=true;persist();toast('Missing visual evidence acknowledged');render()}
@@ -558,7 +646,10 @@ case 'toggle-inspection-delete':{const records=savedRecordsForProperty(data.reco
 case 'delete-inspection':requestInspectionDeletion(v);break;
 case 'toggle-record-room':data.recordsRoom=data.recordsRoom===v?'':v;render();break;
 case 'choose-record-item':data.recordsItem=v;nav('record-detail');break;
-case 'toggle-room':data.openedRoom=data.openedRoom===v?'':v;data.customFormRoom=null;render();break;
+case 'toggle-room':data.openedRoom=data.openedRoom===v?'':v;data.customFormRoom=null;data.roomFormOpen=false;render();break;
+case 'room-form-open':openRoomForm(v);break;
+case 'room-form-cancel':data.roomFormOpen=false;render();break;
+case 'room-form-save':addRoomFromForm();break;
 case 'custom-open':data.customFormRoom=v;render();setTimeout(()=>document.getElementById('custom-name')?.focus(),0);break;
 case 'custom-cancel':data.customFormRoom=null;render();break;
 case 'custom-add':{const name=document.getElementById('custom-name')?.value.trim();if(!name){toast('Enter a name for the custom item.');return}if(allItems(data.openedRoom).some(x=>x.toLowerCase()===name.toLowerCase())){toast('That item already exists in this room.');return}const category=document.getElementById('custom-category')?.value||'';const notes=document.getElementById('custom-notes')?.value||'';const key=itemKey(data.openedRoom,name);data.draft.custom.push({room:data.openedRoom,name,category,notes});data.draft.selected.push(key);data.draft.details[key]={condition:'',notes,photo:null,ack:false,timestamp:null,skipPhoto:false};data.customFormRoom=null;persist();render();toast('Custom item added');break}
