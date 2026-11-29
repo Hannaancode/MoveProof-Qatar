@@ -185,7 +185,7 @@ test('Condition description field remains after editing',()=>{run("data.draft.se
 test('Damaged without photo is blocked',()=>{run("data.selectedKey='Bedroom::Wardrobe';detail().condition='Damaged';detail().photo=null;detail().ack=false;");assert.equal(run('checkDraft().missing.length'),1);assert.equal(run('checkDraft().canFinish'),false)});
 test('Missing photo acknowledgment unblocks',()=>{run("ack('Bedroom::Wardrobe')");assert.equal(run('checkDraft().canFinish'),true);assert.equal(run('data.draft.details["Bedroom::Wardrobe"].ack'),true)});
 test('Filling incomplete custom item blocks',()=>{run("data.draft.selected.push('Bedroom::Mirror')");assert.equal(run('checkDraft().canFinish'),false)});
-test('Completing all selected items unblocks',()=>{run("data.draft.details['Bedroom::Mirror']={condition:'Good',notes:'',photo:null,ack:false}");assert.equal(run('checkDraft().canFinish'),true)});
+test('Completing all selected items requires acknowledgment per item',()=>{run("data.draft.details['Bedroom::Mirror']={condition:'Good',notes:'',photo:null,ack:false}");assert.equal(run('checkDraft().canFinish'),false);run("ack('Bedroom::Mirror')");assert.equal(run('checkDraft().canFinish'),true)});
 test('Save draft persists to local storage',()=>{run('persist()');assert.ok(storage.has('moveproof-qatar-prototype-v1'))});
 test('Finishing creates a new inspection record',()=>{const before=run('data.records.length');run('finish()');assert.equal(run('data.records.length'),before+1);assert.equal(run('data.draft'),null)});
 test('Condition description is stored on a completed record',()=>{const r=run('data.records[data.records.length-1]');assert.ok(r.items.some(x=>x.description!==undefined))});
@@ -277,10 +277,10 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261129-accessibility-fixes-v1/);
- assert.match(html,/app\.js\?v=mp-20261129-accessibility-fixes-v1/);
- assert.match(sw,/moveproof-ios-shell-2026-11-29-v21-accessibility-fixes/);
- assert.match(sw,/styles\.css\?v=mp-20261129-accessibility-fixes-v1/);
+ assert.match(html,/styles\.css\?v=mp-20261129-evidence-per-item-v1/);
+ assert.match(html,/app\.js\?v=mp-20261129-evidence-per-item-v1/);
+ assert.match(sw,/moveproof-ios-shell-2026-11-29-v22-evidence-per-item/);
+ assert.match(sw,/styles\.css\?v=mp-20261129-evidence-per-item-v1/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
@@ -420,7 +420,7 @@ test('Single-item move-out opens condition screen with original reference',()=>w
 test('Finishing linked move-out updates the checklist and comparison state',()=>withHistory([
  {...makeRecord('baseline','al-sadd',[makeItem('Bedroom::Wardrobe'),makeItem('Kitchen::Countertop')]),rentalPeriodId:'lease-123'},
 ],()=>{
- run("data.drafts=[];data.draft=null;startMoveOutFromHistory('al-sadd',['Bedroom::Wardrobe']);detail().condition='Good';finish()");
+ run("data.drafts=[];data.draft=null;startMoveOutFromHistory('al-sadd',['Bedroom::Wardrobe']);detail().condition='Good';ack('Bedroom::Wardrobe');finish()");
  assert.equal(run("moveOutState('al-sadd').done.length"),1);
  assert.equal(run("moveOutState('al-sadd').missing.length"),1);
  assert.equal(run('data.page'),'completed');
@@ -1017,6 +1017,67 @@ test('B5/B6 measured fixes are present on Android and iPhone style sheets',()=>{
    '.learn-more-link{min-height:44px}',
    '.button-inline{min-height:44px}'
   ])assert.ok(patch.includes(expected),file+' missing '+expected);
+ }
+});
+
+test('Tap inspection context to choose an alternative selected item',()=>{
+ const before={draft:run('data.draft'),key:run('data.selectedKey'),page:run('data.page')};
+ try{
+  run("data.draft={id:'picker',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wardrobe','Kitchen::Wall','Bedroom::AC'],custom:[],details:{'Bedroom::Wardrobe':{condition:'Good',notes:'Saved notes',ack:true},'Kitchen::Wall':{condition:'Unsure',notes:'Kitchen note'}}};data.selectedKey='Bedroom::Wardrobe';nav('condition')");
+  let html=el('app').innerHTML;
+  assert.match(html,/data-a="inspect-toggle-picker"/);
+  assert.match(html,/inspect-context-trigger/);
+  run('data.itemPickerOpen=true;render()');html=el('app').innerHTML;
+  assert.match(html,/id="inspect-item-picker"/);
+  for(const k of ['Kitchen::Wall','Bedroom::AC','Bedroom::Wardrobe'])assert.ok(html.includes('data-v="'+k+'"'));
+  run("data.selectedKey='Kitchen::Wall';data.openedRoom='Kitchen';nav('condition')");
+  assert.equal(run('data.selectedKey'),'Kitchen::Wall');
+  assert.match(el('app').innerHTML,/class="nav-title">Wall<\/h1>/);
+  assert.equal(run('data.draft.details["Bedroom::Wardrobe"].notes'),'Saved notes');
+  assert.equal(run('data.itemPickerOpen'),false);
+ }finally{
+  ctx.pickerPrior=before;run('data.draft=pickerPrior.draft;data.selectedKey=pickerPrior.key;data.page=pickerPrior.page;render()');delete ctx.pickerPrior;
+ }
+});
+test('Each missing photo requires individual acknowledgment across multiple rooms',()=>{
+ const previous={draft:run('data.draft'),room:run('data.openedRoom'),page:run('data.page')};
+ try{
+  run("data.draft={id:'ack-fixture',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Bed','Bedroom 2::Wardrobe','Kitchen::Wall'],custom:[],rooms:[{name:'Bedroom',type:'Bedroom'},{name:'Bedroom 2',type:'Bedroom'},{name:'Kitchen',type:'Kitchen'}],details:{'Bedroom::Bed':{condition:'Good',ack:false},'Bedroom 2::Wardrobe':{condition:'Damaged',ack:false},'Kitchen::Wall':{condition:'Unsure',ack:false}}};data.openedRoom='Bedroom';nav('review')");
+  assert.equal(run('checkDraft().missing.length'),3);
+  assert.equal(run('checkDraft().canFinish'),false);
+  assert.equal((el('app').innerHTML.match(/data-evidence-key=/g)||[]).length,3);
+  run("ack('Bedroom::Bed')");
+  assert.equal(run('data.draft.details["Bedroom::Bed"].ack'),true);
+  assert.equal(run('data.draft.details["Bedroom 2::Wardrobe"].ack'),false);
+  assert.equal(run('data.draft.details["Kitchen::Wall"].ack'),false);
+  assert.equal(run('checkDraft().missing.length'),2);
+  assert.equal(run('checkDraft().canFinish'),false);
+  assert.equal((el('app').innerHTML.match(/data-evidence-key=/g)||[]).length,2);
+  run("ack('Kitchen::Wall')");
+  assert.equal(run('checkDraft().missing.length'),1);
+  assert.equal(run('checkDraft().canFinish'),false);
+  run("ack('Bedroom 2::Wardrobe')");
+  assert.equal(run('checkDraft().missing.length'),0);
+  assert.equal(run('checkDraft().canFinish'),true);
+ }finally{
+  ctx.ackPrior=previous;run('data.draft=ackPrior.draft;data.openedRoom=ackPrior.room;data.page=ackPrior.page;render()');delete ctx.ackPrior;
+ }
+});
+test('Evidence acknowledgment cannot apply to unselected or evidenced items',()=>{
+ const previous=run('data.draft');
+ try{
+  run("data.draft={id:'guard',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wall','Kitchen::Wall'],custom:[],details:{'Bedroom::Wall':{condition:'Good',ack:false,photo:'data:image/jpeg;base64,ZmFrZQ=='},'Kitchen::Wall':{condition:'Good',ack:false}}}");
+  run("ack('Bedroom::Wall');ack('Living Room::Sofa')");
+  assert.equal(run('data.draft.details["Bedroom::Wall"].ack'),false);
+  assert.equal(run('data.draft.details["Kitchen::Wall"].ack'),false);
+  assert.equal(run('checkDraft().missing.length'),1);
+ }finally{ctx.guardOld=previous;run('data.draft=guardOld');delete ctx.guardOld;}
+});
+test('Both platforms include item picker and evidence summary',()=>{
+ for(const f of ['app/src/main/assets/app.js','docs/app.js']){
+  const s=fs.readFileSync(path.join(__dirname,f),'utf8');
+  assert.match(s,/inspect-toggle-picker/);assert.match(s,/inspect-select-item/);
+  assert.match(s,/missing-evidence-summary/);assert.match(s,/data-evidence-key/);
  }
 });
 (async()=>{

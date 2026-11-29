@@ -1,7 +1,7 @@
 /* Cache app code and icons, never users' inspection data or recorded videos. */
 'use strict';
-const CACHE='moveproof-ios-shell-2026-11-29-v21-accessibility-fixes';
-const SHELL=['./','./index.html','./styles.css?v=mp-20261129-accessibility-fixes-v1','./app.js?v=mp-20261129-accessibility-fixes-v1','./pwa-media.js','./pwa-init.js?v=mp-20261129-accessibility-fixes-v1','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-180.png'];
+const CACHE='moveproof-ios-shell-2026-11-29-v22-evidence-per-item';
+const SHELL=['./','./index.html','./styles.css?v=mp-20261129-evidence-per-item-v1','./app.js?v=mp-20261129-evidence-per-item-v1','./pwa-media.js','./pwa-init.js?v=mp-20261129-evidence-per-item-v1','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-180.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
 });

@@ -367,3 +367,21 @@ body{background:#FFFFFF;color:var(--ink)}
 .button-inline{min-height:44px}
 .draft-actions .action-btn,.draft-actions .outline-btn{min-height:44px}
 .tab{min-height:44px}
+
+.inspect-page .inspect-context-trigger{position:relative;display:block;text-align:left;cursor:pointer;font:inherit}
+.inspect-page .inspect-context-trigger>.icon{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--wine)}
+.inspect-page .inspect-context-trigger .nav-title,.inspect-page .inspect-context-trigger .nav-sub{padding-right:23px}
+.inspect-page .inspect-context-trigger:focus-visible{outline:3px solid var(--wine);outline-offset:3px}
+.inspect-item-picker{border:1px solid var(--sand-border);border-radius:14px;background:#fff;box-shadow:0 6px 24px #1f243014;padding:10px;margin:-10px 0 20px}
+.inspect-item-picker-heading{font-size:12px;color:var(--wine);font-weight:800;padding:5px 6px 9px}
+.inspect-item-option{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:12px 10px;min-height:52px;border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--ink);margin-top:7px}
+.inspect-item-option.is-current{border-color:var(--wine);background:var(--sand-tint)}
+.inspect-item-option .grow{min-width:0}.inspect-item-option strong{font-size:13px;display:block}.inspect-item-option small{display:block;font-size:11px;color:var(--secondary);margin-top:4px}
+.inspect-item-option .inspect-item-state{font-size:11px;color:var(--wine);font-weight:700;white-space:nowrap}
+.inspect-item-option>.icon{color:var(--wine)}
+.missing-evidence-summary{border-color:var(--wine);background:var(--sand-tint)}
+.missing-evidence-summary h3{color:var(--wine);font-size:14px}
+.missing-evidence-entry{border:1px solid var(--sand-border);border-radius:12px;background:#fff;margin-top:10px;padding:12px}
+.missing-evidence-entry strong{display:block;font-size:13px}.missing-evidence-entry small{display:block;color:var(--secondary);font-size:11px;margin-top:4px}
+.missing-evidence-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.missing-evidence-actions .outline-btn{min-height:44px;flex:1 1 130px}
