@@ -528,6 +528,14 @@ const clearPhotoPointer=e=>{photoPointers.delete(e.pointerId);photoState.previou
 photoStage.addEventListener('pointerup',clearPhotoPointer);
 photoStage.addEventListener('pointercancel',clearPhotoPointer);
 photoStage.addEventListener('dblclick',()=>zoomPhoto(photoState.scale>1?1:2));
+function openCompletedInspectionHistory(){
+ const rec=data.records.find(r=>r.id===data.lastFinishedId&&savedItemsInRecord(r).length>0);
+ if(!rec){nav('record-properties');return}
+ data.recordsProperty=rec.propertyId;
+ data.recordsRoom=parseKey(savedItemsInRecord(rec)[0].key).room;
+ data.recordsDeleteOpen=false;
+ nav('record-items');
+}
 function completedPage(){const rec=data.records.find(r=>r.id===data.lastFinishedId);return `${header()}<div class="page finished-page">${navhead('Inspection completed','Your record is saved')}<div class="completed-panel">${ico('check',34)}<h2>Inspection saved successfully</h2><p>${rec?`${escapeHtml(propName(rec.propertyId))} · ${rec.type==='move-in'?'Move-in':'Move-out'} · ${rec.items.length} documented item${rec.items.length===1?'':'s'}`:'Your inspection is saved on this device.'}</p></div><button class="action-btn full" data-a="nav" data-v="dashboard">${ico('home',18)} Return to Main Menu</button><button class="outline-btn full" style="margin-top:10px" data-a="view-completed-record">${ico('folder',17)} View saved inspection</button><p class="footer-note">Your inspection remains on this device. Back up important evidence separately.</p></div>`}
 function render(){let contents='';if(data.page==='dashboard')contents=dashboard();else if(data.page==='rooms')contents=rooms();else if(data.page==='condition')contents=condition();else if(data.page==='review')contents=review();else if(data.page==='drafts')contents=draftsPage();else if(data.page==='moveout-select')contents=moveOutSelectionPage();else if(data.page==='learn-more')contents=learnMore();else if(data.page==='record-properties')contents=recordsProperties();else if(data.page==='record-items')contents=recordsItems();else if(data.page==='record-detail')contents=recordDetail();else if(data.page==='completed')contents=completedPage();app.innerHTML=contents;data.flashInspectHeader=false}
 
@@ -770,7 +778,7 @@ case 'learn-more':nav('learn-more');break;
 case 'records':data.recordsProperty=data.propertyId;data.recordsRoom='';nav('record-properties');break;
  case 'record-moveout-all':{const state=moveOutState(data.recordsProperty);startMoveOutFromHistory(data.recordsProperty,state.missing);break}
  case 'record-moveout-one':startMoveOutFromHistory(data.recordsProperty,[v]);break;
- case 'view-completed-record':{const rec=data.records.find(r=>r.id===data.lastFinishedId);if(rec?.items?.length){data.recordsProperty=rec.propertyId;data.recordsItem=rec.items[0].key;data.recordsRoom=parseKey(data.recordsItem).room;nav('record-detail')}else nav('record-properties');break}
+ case 'view-completed-record':openCompletedInspectionHistory();break;
 case 'last':{const last=lastRecord();if(last?.items?.length){data.recordsProperty=last.propertyId;data.recordsItem=last.items[0].key;data.recordsRoom=parseKey(data.recordsItem).room;nav('record-detail')}else nav('record-properties');break}
 case 'choose-record-property':data.recordsProperty=v;data.recordsRoom='';data.recordsDeleteOpen=false;nav('record-items');break;
 case 'toggle-inspection-delete':{const records=savedRecordsForProperty(data.recordsProperty);if(records.length===1)requestInspectionDeletion(records[0].id);else{data.recordsDeleteOpen=!data.recordsDeleteOpen;render()}break}

@@ -277,10 +277,10 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261129-evidence-per-item-v1/);
- assert.match(html,/app\.js\?v=mp-20261129-evidence-per-item-v1/);
- assert.match(sw,/moveproof-ios-shell-2026-11-29-v22-evidence-per-item/);
- assert.match(sw,/styles\.css\?v=mp-20261129-evidence-per-item-v1/);
+ assert.match(html,/styles\.css\?v=mp-20261130-completed-full-history-v1/);
+ assert.match(html,/app\.js\?v=mp-20261130-completed-full-history-v1/);
+ assert.match(sw,/moveproof-ios-shell-2026-11-30-v23-completed-full-history/);
+ assert.match(sw,/styles\.css\?v=mp-20261130-completed-full-history-v1/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
@@ -1078,6 +1078,58 @@ test('Both platforms include item picker and evidence summary',()=>{
   const s=fs.readFileSync(path.join(__dirname,f),'utf8');
   assert.match(s,/inspect-toggle-picker/);assert.match(s,/inspect-select-item/);
   assert.match(s,/missing-evidence-summary/);assert.match(s,/data-evidence-key/);
+ }
+});
+
+test('View saved inspection opens property-wide room and item history, never a single item',()=>{
+ const original={records:run('data.records'),property:run('data.propertyId'),recordsProperty:run('data.recordsProperty'),recordsRoom:run('data.recordsRoom'),recordsItem:run('data.recordsItem'),last:run('data.lastFinishedId'),page:run('data.page')};
+ ctx.completedFixture=[
+  {id:'new-full-inspection',propertyId:'al-sadd',type:'move-out',date:'2026-11-30T00:00:00Z',items:[
+   {key:'Bedroom 2::Wall',room:'Bedroom 2',name:'Wall',condition:'Damaged',ack:true},
+   {key:'Bedroom 2::Flooring',room:'Bedroom 2',name:'Flooring',condition:'Good',ack:true},
+   {key:'PARTY ROOM::Light',room:'PARTY ROOM',name:'Light',condition:'Good',ack:true}
+  ]},
+  {id:'unrelated-inspection',propertyId:'west-bay',type:'move-in',date:'2026-11-29T00:00:00Z',items:[
+   {key:'Kitchen::Sink',room:'Kitchen',name:'Sink',condition:'Good',ack:true}
+  ]}
+ ];
+ try{
+  run("data.records=completedFixture;data.propertyId='west-bay';data.lastFinishedId='new-full-inspection';data.recordsItem='Kitchen::Sink';data.recordsProperty='west-bay';data.recordsRoom='';nav('completed')");
+  assert.match(el('app').innerHTML,/View saved inspection/);
+  run('openCompletedInspectionHistory()');
+  assert.equal(run('data.page'),'record-items');
+  assert.equal(run('data.recordsProperty'),'al-sadd');
+  assert.equal(run('data.recordsRoom'),'Bedroom 2');
+  assert.match(el('app').innerHTML,/Al Sadd Apartment/);
+  assert.match(el('app').innerHTML,/Bedroom 2/);
+  assert.match(el('app').innerHTML,/PARTY ROOM/);
+  assert.match(el('app').innerHTML,/Flooring/);
+  assert.match(el('app').innerHTML,/Wall/);
+  assert.match(el('app').innerHTML,/data-a="choose-record-item"/);
+  assert.doesNotMatch(el('app').innerHTML,/Wall records|Kitchen::Sink/);
+ }finally{
+  ctx.restoreCompleted=original;
+  run("data.records=restoreCompleted.records;data.propertyId=restoreCompleted.property;data.recordsProperty=restoreCompleted.recordsProperty;data.recordsRoom=restoreCompleted.recordsRoom;data.recordsItem=restoreCompleted.recordsItem;data.lastFinishedId=restoreCompleted.last;data.page=restoreCompleted.page;render()");
+  delete ctx.completedFixture;delete ctx.restoreCompleted;
+ }
+});
+test('View saved inspection safely falls back if latest record no longer exists',()=>{
+ const original={records:run('data.records'),last:run('data.lastFinishedId'),page:run('data.page')};
+ try{
+  run("data.lastFinishedId='deleted-record-id';openCompletedInspectionHistory()");
+  assert.equal(run('data.page'),'record-properties');
+ }finally{
+  ctx.restoreCompleted=original;
+  run("data.records=restoreCompleted.records;data.lastFinishedId=restoreCompleted.last;data.page=restoreCompleted.page;render()");
+  delete ctx.restoreCompleted;
+ }
+});
+test('Both Android and iPhone completed action routes to whole property history',()=>{
+ for(const file of ['app/src/main/assets/app.js','docs/app.js']){
+  const js=fs.readFileSync(path.join(__dirname,file),'utf8');
+  assert.match(js,/function openCompletedInspectionHistory\(\)/);
+  assert.match(js,/case 'view-completed-record':openCompletedInspectionHistory\(\);break/);
+  assert.doesNotMatch(js,/case 'view-completed-record':\{[^}]*nav\('record-detail'\)/);
  }
 });
 (async()=>{
