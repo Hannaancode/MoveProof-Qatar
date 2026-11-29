@@ -332,3 +332,24 @@ body{background:#FFFFFF;color:var(--ink)}
 .hero-dropdown-trigger .hero-heading strong{display:block;font-size:17px;line-height:1.3;margin:0 0 4px;font-weight:800}
 .hero-dropdown-trigger .hero-heading small{display:block;font-size:12px;line-height:1.4;color:var(--secondary)}
 .hero-dropdown-trigger .hero-chevron{display:grid;place-items:center;flex:none;color:var(--wine)}
+
+/* B5 / B6 measured accessibility fixes, 2026-11-29:
+   higher-contrast secondary text, 44 CSS px minimum hit areas.
+   Browser CSS px values require independent device-point verification. */
+.step:not(.active){color:var(--secondary)}
+.footer-note{color:var(--muted)}
+.no-photo-label{color:var(--secondary)}
+.no-photo-label small{color:var(--secondary)}
+.photo-drop strong{color:var(--secondary)!important}
+.input::placeholder,.textarea::placeholder{color:var(--secondary)}
+.back-icon{min-width:44px;min-height:44px}
+.home-icon{min-width:44px;min-height:44px;width:44px;height:44px}
+.property-small-action{min-width:44px;min-height:44px}
+.delete-record-icon{min-width:44px;min-height:44px}
+.icon-btn{min-width:44px;min-height:44px}
+.photo-view-close{min-width:44px;min-height:44px;width:44px;height:44px}
+.photo-view-controls button{min-width:49px;min-height:44px}
+.learn-more-link{min-height:44px}
+.button-inline{min-height:44px}
+.draft-actions .action-btn,.draft-actions .outline-btn{min-height:44px}
+.tab{min-height:44px}

@@ -5,6 +5,10 @@ on:
     paths:
       - .github/workflows/accessibility-evidence.yml
       - accessibility/run-audit.mjs
+      - docs/styles.css
+      - docs/app.js
+      - app/src/main/assets/styles.css
+      - app/src/main/assets/app.js
 permissions:
   contents: read
 jobs:
