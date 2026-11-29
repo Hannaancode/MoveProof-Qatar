@@ -617,7 +617,7 @@ function withMoveOutScenario(records,fn){
 test('Start Move-out shows all pending properties, not just dashboard selection',()=>withMoveOutScenario([
  makeRecord('baseline-a','al-sadd',[makeItem('Bedroom::Wardrobe')])
 ],()=>{
- run('beginNewInspection()');
+ run("data.newInspectionChoice='move-out';beginNewInspection()");
  assert.equal(run('data.page'),'moveout-select');
  const html=el('app').innerHTML;
  assert.match(html,/Properties awaiting move-out/);
@@ -679,7 +679,7 @@ test('Invalid independent property does nothing; move-in start remains direct',(
  run("startIndependentMoveOut('not-a-property')");
  assert.equal(run('data.drafts.length'),0);
  run("data.type='move-in';data.page='dashboard';render()");
- run('beginNewInspection()');
+ run("data.newInspectionChoice='move-in';beginNewInspection()");
  assert.equal(run('data.page'),'rooms');
  assert.equal(run('data.draft.type'),'move-in');
  assert.equal(run('data.draft.baselineId'),null);
@@ -904,7 +904,7 @@ test('Neither inspection type is preselected, even when a previous type is store
   run("beginNewInspection()");
   assert.equal(run('data.page'),'dashboard');
   assert.equal(run('data.drafts.length'),prior.drafts.length);
-  el('app').handlers.click({target:{closest(){return {dataset:{a:'set-type',v:'move-in'}}}}});
+  run("selectInspectionType('move-in')");
   assert.equal(run('data.newInspectionChoice'),'move-in');
   assert.equal(run('data.type'),'move-out');
   const selected=el('app').innerHTML;
@@ -925,10 +925,10 @@ test('New inspection selection is cleared when dropdown closes or the dashboard 
  const prior={page:run('data.page'),type:run('data.type'),choice:run('data.newInspectionChoice'),open:run('data.newInspectionOpen')};
  try{
   run("data.page='dashboard';data.newInspectionOpen=true;data.newInspectionChoice='move-out';render()");
-  el('app').handlers.click({target:{closest(){return {dataset:{a:'toggle-new-inspection'}}}}});
+  run('toggleNewInspectionDropdown()');
   assert.equal(run('data.newInspectionOpen'),false);
   assert.equal(run('data.newInspectionChoice'),null);
-  el('app').handlers.click({target:{closest(){return {dataset:{a:'toggle-new-inspection'}}}}});
+  run('toggleNewInspectionDropdown()');
   assert.match(el('app').innerHTML,/data-v="move-in" class="choice " aria-pressed="false"/);
   assert.match(el('app').innerHTML,/data-v="move-out" class="choice " aria-pressed="false"/);
   run("data.newInspectionChoice='move-out';nav('drafts')");
@@ -947,6 +947,8 @@ test('Both platform sources use explicit inspection choice independent of persis
   assert.match(app,/aria-pressed="\$\{data.newInspectionChoice==='move-out'\}"/);
   assert.match(app,/!\s*data.newInspectionChoice\?'disabled'/);
   assert.match(app,/const choice=data.newInspectionChoice/);
+  assert.match(app,/function selectInspectionType\(value\)/);
+  assert.match(app,/function toggleNewInspectionDropdown\(\)/);
  }
 });
 (async()=>{

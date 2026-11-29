@@ -125,6 +125,8 @@ ${data.newInspectionOpen?`<div id="new-inspection-options" class="hero-dropdown-
 <button class="quick-link" type="button" data-a="last"><span class="link-icon">${ico('clock',21)}</span><span class="grow"><strong>Last inspection</strong><small>${last?`${last.type==='move-in'?'Move-in':'Move-out'} · ${fmtDate(last.date)}${last.demo?' · Sample':''}`:'No inspections saved'}</small></span><span class="chevron">${ico('chevron',17)}</span></button>
   <p class="footer-note">${ico('lock',13)} iPhone test version · records remain on this device · no cloud backup</p></div>`}
 
+function selectInspectionType(value){if(value==='move-in'||value==='move-out'){data.newInspectionChoice=value;render()}}
+function toggleNewInspectionDropdown(){data.newInspectionOpen=!data.newInspectionOpen;data.newInspectionChoice=null;render();document.getElementById('new-inspection-toggle')?.focus()}
 function beginNewInspection(){const choice=data.newInspectionChoice;if(choice!=='move-in'&&choice!=='move-out'){toast('Choose Move-in or Move-out first.');return}data.type=choice;persist();if(choice==='move-out'){data.moveoutIndependentOpen=false;nav('moveout-select')}else startNew()}
 function beginLinkedMoveOut(propertyId){if(!propertyById(propertyId))return;const state=moveOutState(propertyId);if(!state.missing.length){toast('There are no outstanding move-out items for this property.');return}startMoveOutFromHistory(propertyId,state.missing)}
 function toggleIndependentOptions(){data.moveoutIndependentOpen=!data.moveoutIndependentOpen;render()}
@@ -740,14 +742,14 @@ case 'toggle-property':if(data.showPropertyForm)closePropertyForm();else openPro
 case 'add-property':openPropertyForm();break;
 case 'edit-property':openPropertyForm(v);break;
 case 'close-property-form':closePropertyForm();break;
-case 'toggle-new-inspection':data.newInspectionOpen=!data.newInspectionOpen;data.newInspectionChoice=null;render();document.getElementById('new-inspection-toggle')?.focus();break;
+case 'toggle-new-inspection':toggleNewInspectionDropdown();break;
 case 'toggle-property-menu':data.propertyMenuOpen=!data.propertyMenuOpen;if(!data.propertyMenuOpen)data.deletePropertyMode=false;render();document.getElementById('main-property')?.focus();break;
 case 'toggle-delete-property-mode':data.deletePropertyMode=!data.deletePropertyMode;render();break;
 case 'delete-property':requestPropertyDeletion(v);break;
 case 'select-property':if(!propertyById(v))break;data.propertyId=v;data.propertyMenuOpen=false;data.deletePropertyMode=false;persist();render();document.getElementById('main-property')?.focus();break;
 case 'view-photo':{const rec=data.records.find(r=>r.id===v);const photo=rec?.items.find(i=>i.key===button.dataset.k)?.photo;if(photo)openPhoto(photo,`${propName(rec.propertyId)} · ${parseKey(button.dataset.k).name} · ${fmtDate(rec.date)}`);break}
 case 'view-draft-photo':{const d=detail();if(d?.photo)openPhoto(d.photo,`${parseKey(data.selectedKey).name} · current inspection`);break}
-case 'set-type':if(v==='move-in'||v==='move-out'){data.newInspectionChoice=v;render()}break;
+case 'set-type':selectInspectionType(v);break;
 case 'new':beginNewInspection();break;
 case 'moveout-linked':beginLinkedMoveOut(v);break;
 case 'moveout-independent-toggle':toggleIndependentOptions();break;
