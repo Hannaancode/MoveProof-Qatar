@@ -533,12 +533,17 @@ function showRoomCompletion(completed,nextRooms){
  }).join('');
  if(!roomCompleteDialog.open)roomCompleteDialog.showModal();
 }
-roomCompleteDialog.addEventListener('click',e=>{
- const room=e.target.closest('[data-room-next]')?.dataset.roomNext;
+function proceedToSelectedRoom(room){
  if(!room||!pendingNextRooms.includes(room))return;
  const next=data.draft?.selected.find(k=>parseKey(k).room===room&&!data.draft.details[k]?.condition);
  if(!next)return;
- roomCompleteDialog.close();data.selectedKey=next;data.openedRoom=room;data.returnReview=false;nav('condition');
+ roomCompleteDialog.close();
+ data.selectedKey=next;data.openedRoom=room;data.returnReview=false;
+ nav('condition');
+}
+roomCompleteDialog.addEventListener('click',e=>{
+ const room=e.target.closest('[data-room-next]')?.dataset.roomNext;
+ if(room)proceedToSelectedRoom(room);
 });
 document.getElementById('room-complete-edit').addEventListener('click',()=>{roomCompleteDialog.close();nav('rooms')});
 roomCompleteDialog.addEventListener('close',()=>{pendingNextRooms=[]});

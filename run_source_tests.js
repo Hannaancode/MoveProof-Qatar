@@ -369,6 +369,7 @@ el('confirm-cancel').handlers.click=()=>run('confirmDialog.close()');
 test('Every secondary screen has immediate Main Menu access',()=>{
  for(const page of ['rooms','condition','review','drafts','learn-more','record-properties','record-items','record-detail','completed']){
    if(['rooms','condition','review'].includes(page)&&!run('data.draft'))run("data.propertyId='al-sadd';data.type='move-in';startNew()");
+   if(['condition','review'].includes(page))run("data.draft.selected=['Bedroom::Wardrobe'];data.selectedKey='Bedroom::Wardrobe'");
    run(`data.page='${page}';render()`);
    assert.match(el('app').innerHTML,/aria-label="Go directly to main menu"/,`Home not available on ${page}`);
  }
@@ -750,8 +751,7 @@ test('Completing the final item in a room prompts for another selected room',()=
  assert.match(el('room-complete-title').textContent,/Bedroom completed/);
  assert.match(el('room-complete-choices').innerHTML,/Bedroom 2/);
  assert.match(el('room-complete-choices').innerHTML,/Living Room 2/);
- const target={closest(){return {dataset:{roomNext:'Bedroom 2'}}}};
- el('room-complete-dialog').handlers.click({target});
+ run("proceedToSelectedRoom('Bedroom 2')");
  assert.equal(run('data.page'),'condition');
  assert.equal(run('data.selectedKey'),'Bedroom 2::Wardrobe');
  assert.equal(el('room-complete-dialog').open,false);
