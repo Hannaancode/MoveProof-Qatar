@@ -323,6 +323,7 @@ function openRoomForm(type='Other'){
  data.roomFormOpen=true;data.roomFormType=ROOMS.some(r=>r.name===type)?type:'Other';
  render();setTimeout(()=>document.getElementById(data.roomFormType==='Other'?'room-name':'room-type')?.focus(),0);
 }
+function setRoomFormType(type){if(!data.roomFormOpen||!['Living Room','Bedroom','Kitchen','Bathroom','Other'].includes(type))return;data.roomFormType=type;render();if(type==='Other')document.getElementById('room-name')?.focus()}
 function addRoomFromForm(){
  if(!data.draft)return;
  const type=document.getElementById('room-type')?.value||'Other';
@@ -795,7 +796,7 @@ case 'finish':finish();break;
 }});
 app.addEventListener('change',e=>{const t=e.target;switch(t.dataset.field){
 case 'property':data.propertyId=t.value;persist();render();break;
-case 'room-type':if(data.roomFormOpen&&['Living Room','Bedroom','Kitchen','Bathroom','Other'].includes(t.value)){data.roomFormType=t.value;render();if(t.value==='Other')document.getElementById('room-name')?.focus()}break;
+case 'room-type':setRoomFormType(t.value);break;
 case 'item-check':{const key=t.value;if(t.checked&&!data.draft.selected.includes(key))data.draft.selected.push(key);else if(!t.checked)data.draft.selected=data.draft.selected.filter(k=>k!==key);persist();render();break}
 case 'condition':detail().condition=t.value;persist();render();break;
 

@@ -963,12 +963,12 @@ test('Room type dropdown reveals room name only for Other Room and ignores stale
   assert.match(html,/<option value="Bedroom"/);
   assert.match(html,/<option value="Other"/);
   assert.doesNotMatch(html,/id="room-name"/);
-  el('app').handlers.change({target:{dataset:{field:'room-type'},value:'Other'}});
+  run("setRoomFormType('Other')");
   html=el('app').innerHTML;
   assert.match(html,/id="room-name"/);
   assert.match(html,/id="room-name"[^>]*required/);
   el('room-name').value='Reading Room';
-  el('app').handlers.change({target:{dataset:{field:'room-type'},value:'Bedroom'}});
+  run("setRoomFormType('Bedroom')");
   html=el('app').innerHTML;
   assert.doesNotMatch(html,/id="room-name"/);
   el('room-type').value='Bedroom';
@@ -994,7 +994,8 @@ test('Both platforms implement conditional Other Room name field',()=>{
   const content=fs.readFileSync(require('node:path').join(__dirname,path),'utf8');
   assert.match(content,/data-field="room-type"/);
   assert.match(content,/room-custom-name/);
-  assert.match(content,/case 'room-type':/);
+  assert.match(content,/case 'room-type':setRoomFormType\(t.value\)/);
+  assert.match(content,/function setRoomFormType\(type\)/);
   assert.match(content,/type==='Other'/);
  }
 });
