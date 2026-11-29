@@ -277,10 +277,10 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261129-newinspection-dropdown-v1/);
- assert.match(html,/app\.js\?v=mp-20261129-newinspection-dropdown-v1/);
- assert.match(sw,/moveproof-ios-shell-2026-11-29-v18-newinspection-dropdown/);
- assert.match(sw,/styles\.css\?v=mp-20261129-newinspection-dropdown-v1/);
+ assert.match(html,/styles\.css\?v=mp-20261129-no-default-inspection-v1/);
+ assert.match(html,/app\.js\?v=mp-20261129-no-default-inspection-v1/);
+ assert.match(sw,/moveproof-ios-shell-2026-11-29-v19-no-default-selection/);
+ assert.match(sw,/styles\.css\?v=mp-20261129-no-default-inspection-v1/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
@@ -888,6 +888,65 @@ test('Android and iPhone new inspection dropdown share the same behaviour and st
  for(const file of ['app/src/main/assets/styles.css','docs/styles.css']){
   const css=fs.readFileSync(path.join(__dirname,file),'utf8');
   assert.match(css,/\.hero-dropdown-trigger\{/);
+ }
+});
+
+test('Neither inspection type is preselected, even when a previous type is stored',()=>{
+ const prior={page:run('data.page'),type:run('data.type'),open:run('data.newInspectionOpen'),choice:run('data.newInspectionChoice'),draft:run('data.draft'),drafts:run('data.drafts')};
+ try{
+  run("data.page='dashboard';data.type='move-out';data.newInspectionOpen=true;data.newInspectionChoice=null;render()");
+  const html=el('app').innerHTML;
+  assert.match(html,/data-a="set-type" data-v="move-in" class="choice " aria-pressed="false"/);
+  assert.match(html,/data-a="set-type" data-v="move-out" class="choice " aria-pressed="false"/);
+  assert.match(html,/data-a="new" disabled>Start inspection/);
+  assert.doesNotMatch(html,/class="choice selected"/);
+  assert.equal(run('data.newInspectionChoice'),null);
+  run("beginNewInspection()");
+  assert.equal(run('data.page'),'dashboard');
+  assert.equal(run('data.drafts.length'),prior.drafts.length);
+  el('app').handlers.click({target:{closest(){return {dataset:{a:'set-type',v:'move-in'}}}}});
+  assert.equal(run('data.newInspectionChoice'),'move-in');
+  assert.equal(run('data.type'),'move-out');
+  const selected=el('app').innerHTML;
+  assert.match(selected,/data-v="move-in" class="choice selected" aria-pressed="true"/);
+  assert.match(selected,/data-v="move-out" class="choice " aria-pressed="false"/);
+  assert.match(selected,/data-a="new" >Start move-in inspection/);
+  run("beginNewInspection()");
+  assert.equal(run('data.page'),'rooms');
+  assert.equal(run('data.draft.type'),'move-in');
+  assert.equal(run('data.newInspectionChoice'),null);
+ }finally{
+  ctx.testRestoreSelection=prior;
+  run("data.page=testRestoreSelection.page;data.type=testRestoreSelection.type;data.newInspectionOpen=testRestoreSelection.open;data.newInspectionChoice=testRestoreSelection.choice;data.drafts=testRestoreSelection.drafts;data.draft=testRestoreSelection.draft;render()");
+  delete ctx.testRestoreSelection;
+ }
+});
+test('New inspection selection is cleared when dropdown closes or the dashboard is left',()=>{
+ const prior={page:run('data.page'),type:run('data.type'),choice:run('data.newInspectionChoice'),open:run('data.newInspectionOpen')};
+ try{
+  run("data.page='dashboard';data.newInspectionOpen=true;data.newInspectionChoice='move-out';render()");
+  el('app').handlers.click({target:{closest(){return {dataset:{a:'toggle-new-inspection'}}}}});
+  assert.equal(run('data.newInspectionOpen'),false);
+  assert.equal(run('data.newInspectionChoice'),null);
+  el('app').handlers.click({target:{closest(){return {dataset:{a:'toggle-new-inspection'}}}}});
+  assert.match(el('app').innerHTML,/data-v="move-in" class="choice " aria-pressed="false"/);
+  assert.match(el('app').innerHTML,/data-v="move-out" class="choice " aria-pressed="false"/);
+  run("data.newInspectionChoice='move-out';nav('drafts')");
+  assert.equal(run('data.newInspectionChoice'),null);
+ }finally{
+  ctx.testRestoreSelection=prior;
+  run("data.page=testRestoreSelection.page;data.type=testRestoreSelection.type;data.newInspectionOpen=testRestoreSelection.open;data.newInspectionChoice=testRestoreSelection.choice;render()");
+  delete ctx.testRestoreSelection;
+ }
+});
+test('Both platform sources use explicit inspection choice independent of persisted data.type',()=>{
+ for(const p of ['app/src/main/assets/app.js','docs/app.js']){
+  const app=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.match(app,/newInspectionChoice:null/);
+  assert.match(app,/aria-pressed="\$\{data.newInspectionChoice==='move-in'\}"/);
+  assert.match(app,/aria-pressed="\$\{data.newInspectionChoice==='move-out'\}"/);
+  assert.match(app,/!\s*data.newInspectionChoice\?'disabled'/);
+  assert.match(app,/const choice=data.newInspectionChoice/);
  }
 });
 (async()=>{
