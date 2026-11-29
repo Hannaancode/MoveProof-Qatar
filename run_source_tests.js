@@ -277,10 +277,10 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261129-no-default-inspection-v1/);
- assert.match(html,/app\.js\?v=mp-20261129-no-default-inspection-v1/);
- assert.match(sw,/moveproof-ios-shell-2026-11-29-v19-no-default-selection/);
- assert.match(sw,/styles\.css\?v=mp-20261129-no-default-inspection-v1/);
+ assert.match(html,/styles\.css\?v=mp-20261129-room-type-dropdown-v1/);
+ assert.match(html,/app\.js\?v=mp-20261129-room-type-dropdown-v1/);
+ assert.match(sw,/moveproof-ios-shell-2026-11-29-v20-room-type-dropdown/);
+ assert.match(sw,/styles\.css\?v=mp-20261129-room-type-dropdown-v1/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
@@ -793,7 +793,9 @@ test('Single add-room action still exposes every room type and custom room namin
  run("openRoomForm('Bedroom')");
  html=el('app').innerHTML;
  for(const type of ['Living Room','Bedroom','Kitchen','Bathroom','Other'])assert.match(html,new RegExp('<option value="'+type+'"'));
- assert.match(html,/Room name \(required for Other Room\)/);
+ assert.doesNotMatch(html,/id="room-name"/);
+ run("data.roomFormType='Other';render()");
+ assert.match(el('app').innerHTML,/id="room-name"/);
 });
 test('Inspection item name and room progress share the highlighted box on both platforms',()=>{
  for(const cssFile of ['app/src/main/assets/styles.css','docs/styles.css']){
@@ -949,6 +951,51 @@ test('Both platform sources use explicit inspection choice independent of persis
   assert.match(app,/const choice=data.newInspectionChoice/);
   assert.match(app,/function selectInspectionType\(value\)/);
   assert.match(app,/function toggleNewInspectionDropdown\(\)/);
+ }
+});
+
+test('Room type dropdown reveals room name only for Other Room and ignores stale name',()=>{
+ const saved={page:run('data.page'),draft:run('data.draft'),open:run('data.roomFormOpen'),type:run('data.roomFormType')};
+ try{
+  run("data.draft={id:'room-type-check',propertyId:'al-sadd',type:'move-in',selected:[],custom:[],details:{},rooms:baseDraftRooms()};data.page='rooms';openRoomForm('Bedroom')");
+  let html=el('app').innerHTML;
+  assert.match(html,/id="room-type" class="select" data-field="room-type"/);
+  assert.match(html,/<option value="Bedroom"/);
+  assert.match(html,/<option value="Other"/);
+  assert.doesNotMatch(html,/id="room-name"/);
+  el('app').handlers.change({target:{dataset:{field:'room-type'},value:'Other'}});
+  html=el('app').innerHTML;
+  assert.match(html,/id="room-name"/);
+  assert.match(html,/id="room-name"[^>]*required/);
+  el('room-name').value='Reading Room';
+  el('app').handlers.change({target:{dataset:{field:'room-type'},value:'Bedroom'}});
+  html=el('app').innerHTML;
+  assert.doesNotMatch(html,/id="room-name"/);
+  el('room-type').value='Bedroom';
+  run('addRoomFromForm()');
+  assert.equal(run("draftRooms().some(r=>r.name==='Bedroom 2')"),true);
+  assert.equal(run("draftRooms().some(r=>r.name==='Reading Room')"),false);
+  run("openRoomForm('Other')");
+  el('room-type').value='Other';el('room-name').value='';
+  const count=run('draftRooms().length');
+  run('addRoomFromForm()');
+  assert.equal(run('draftRooms().length'),count);
+  el('room-name').value='Reading Room';
+  run('addRoomFromForm()');
+  assert.equal(run("draftRooms().some(r=>r.name==='Reading Room')"),true);
+ }finally{
+  ctx.roomTypeRestore=saved;
+  run("data.page=roomTypeRestore.page;data.draft=roomTypeRestore.draft;data.roomFormOpen=roomTypeRestore.open;data.roomFormType=roomTypeRestore.type;render()");
+  delete ctx.roomTypeRestore;
+ }
+});
+test('Both platforms implement conditional Other Room name field',()=>{
+ for(const path of ['app/src/main/assets/app.js','docs/app.js']){
+  const content=fs.readFileSync(require('node:path').join(__dirname,path),'utf8');
+  assert.match(content,/data-field="room-type"/);
+  assert.match(content,/room-custom-name/);
+  assert.match(content,/case 'room-type':/);
+  assert.match(content,/type==='Other'/);
  }
 });
 (async()=>{
