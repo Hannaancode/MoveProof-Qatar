@@ -375,7 +375,7 @@ test('Every secondary screen has immediate Main Menu access',()=>{
  }
 });
 test('Finishing an inspection opens a success screen with direct home',()=>{
- run("data.drafts=[];data.draft=null;data.propertyId='west-bay';data.type='move-in';startNew();data.draft.selected=['Bedroom::Wardrobe'];data.selectedKey='Bedroom::Wardrobe';detail().condition='Good';finish()");
+ run("data.drafts=[];data.draft=null;data.propertyId='west-bay';data.type='move-in';startNew();data.draft.selected=['Bedroom::Wardrobe'];data.selectedKey='Bedroom::Wardrobe';detail().condition='Good';ack('Bedroom::Wardrobe');finish()");
  assert.equal(run('data.page'),'completed');
  assert.match(el('app').innerHTML,/Inspection saved successfully/);
  assert.match(el('app').innerHTML,/Return to Main Menu/);
@@ -821,14 +821,14 @@ test('Inspection context inverts sand and maroon exactly twice on navigation',()
  try{
   run("data.draft={id:'flash-fixture',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::AC'],custom:[],details:{}};data.selectedKey='Bedroom::AC';nav('condition')");
   const first=el('app').innerHTML;
-  assert.match(first,/class="nav-copy inspect-context-flash"/);
+  assert.match(first,/class="nav-copy inspect-context-flash inspect-context-trigger"/);
   assert.match(first,/Bedroom · Item 1 of 1/);
   assert.equal(run('data.flashInspectHeader'),false);
   run('render()');
   const rerender=el('app').innerHTML;
-  assert.doesNotMatch(rerender,/class="nav-copy inspect-context-flash"/);
+  assert.doesNotMatch(rerender,/class="nav-copy inspect-context-flash inspect-context-trigger"/);
   run("nav('rooms');nav('condition')");
-  assert.match(el('app').innerHTML,/class="nav-copy inspect-context-flash"/);
+  assert.match(el('app').innerHTML,/class="nav-copy inspect-context-flash inspect-context-trigger"/);
   for(const file of ['app/src/main/assets/styles.css','docs/styles.css']){
    const css=fs.readFileSync(path.join(__dirname,file),'utf8');
    assert.match(css,/@keyframes inspection-header-invert/);
