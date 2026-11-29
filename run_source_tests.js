@@ -277,10 +277,10 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261129-inspection-focus-v2/);
- assert.match(html,/app\.js\?v=mp-20261129-inspection-focus-v2/);
- assert.match(sw,/moveproof-ios-shell-2026-11-29-v16-inspection-focus/);
- assert.match(sw,/styles\.css\?v=mp-20261129-inspection-focus-v2/);
+ assert.match(html,/styles\.css\?v=mp-20261129-double-flash-v1/);
+ assert.match(html,/app\.js\?v=mp-20261129-double-flash-v1/);
+ assert.match(sw,/moveproof-ios-shell-2026-11-29-v17-double-flash/);
+ assert.match(sw,/styles\.css\?v=mp-20261129-double-flash-v1/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
@@ -812,6 +812,43 @@ test('Inspection item name and room progress share the highlighted box on both p
  assert.match(page,/class="page inspect-page"/);
  assert.match(page,/class="nav-title">Wardrobe<\/h1>/);
  assert.match(page,/Bedroom · Item 3 of 4/);
+});
+
+test('Inspection context inverts sand and maroon exactly twice on navigation',()=>{
+ const previousDraft=run('data.draft'),previousKey=run('data.selectedKey'),previousPage=run('data.page');
+ try{
+  run("data.draft={id:'flash-fixture',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::AC'],custom:[],details:{}};data.selectedKey='Bedroom::AC';nav('condition')");
+  const first=el('app').innerHTML;
+  assert.match(first,/class="nav-copy inspect-context-flash"/);
+  assert.match(first,/Bedroom · Item 1 of 1/);
+  assert.equal(run('data.flashInspectHeader'),false);
+  run('render()');
+  const rerender=el('app').innerHTML;
+  assert.doesNotMatch(rerender,/class="nav-copy inspect-context-flash"/);
+  run("nav('rooms');nav('condition')");
+  assert.match(el('app').innerHTML,/class="nav-copy inspect-context-flash"/);
+  for(const file of ['app/src/main/assets/styles.css','docs/styles.css']){
+   const css=fs.readFileSync(path.join(__dirname,file),'utf8');
+   assert.match(css,/@keyframes inspection-header-invert/);
+   assert.match(css,/15%,45%\{background:var\(--wine\);border-color:var\(--sand\)\}/);
+   assert.match(css,/0%,30%,60%,100%\{background:var\(--sand\);border-color:var\(--wine\)\}/);
+   assert.match(css,/@keyframes inspection-title-invert/);
+   assert.match(css,/@keyframes inspection-progress-invert/);
+   assert.match(css,/animation:inspection-header-invert 1\.2s steps\(1,end\) 1 both/);
+   assert.match(css,/@media \(prefers-reduced-motion: reduce\)/);
+  }
+  for(const file of ['app/src/main/assets/app.js','docs/app.js']){
+   const app=fs.readFileSync(path.join(__dirname,file),'utf8');
+   assert.match(app,/flashInspectHeader=page==='condition'/);
+   assert.match(app,/data\.flashInspectHeader=false/);
+  }
+ }finally{
+  ctx.flashOldDraft=previousDraft;
+  ctx.flashOldKey=previousKey;
+  ctx.flashOldPage=previousPage;
+  run('data.draft=flashOldDraft;data.selectedKey=flashOldKey;data.page=flashOldPage;data.flashInspectHeader=false;render()');
+  delete ctx.flashOldDraft;delete ctx.flashOldKey;delete ctx.flashOldPage;
+ }
 });
 (async()=>{
   try {

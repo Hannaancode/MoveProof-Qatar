@@ -307,3 +307,34 @@ body{background:#FFFFFF;color:var(--ink)}
 }
 .inspect-page .nav-header .nav-title{color:var(--ink);overflow-wrap:anywhere}
 .inspect-page .nav-header .nav-sub{color:#434956;font-weight:700;overflow-wrap:anywhere}
+
+/* Exactly two sand ↔ maroon flashes when entering an inspection item.
+   Afterward the existing steady sand highlight remains in place. */
+@keyframes inspection-header-invert{
+  0%,30%,60%,100%{background:var(--sand);border-color:var(--wine)}
+  15%,45%{background:var(--wine);border-color:var(--sand)}
+}
+@keyframes inspection-title-invert{
+  0%,30%,60%,100%{color:var(--ink)}
+  15%,45%{color:var(--sand)}
+}
+@keyframes inspection-progress-invert{
+  0%,30%,60%,100%{color:#434956}
+  15%,45%{color:var(--sand)}
+}
+.inspect-page .nav-header .nav-copy.inspect-context-flash{
+  animation:inspection-header-invert 1.2s steps(1,end) 1 both;
+}
+.inspect-page .nav-header .nav-copy.inspect-context-flash .nav-title{
+  animation:inspection-title-invert 1.2s steps(1,end) 1 both;
+}
+.inspect-page .nav-header .nav-copy.inspect-context-flash .nav-sub{
+  animation:inspection-progress-invert 1.2s steps(1,end) 1 both;
+}
+@media (prefers-reduced-motion: reduce){
+  .inspect-page .nav-header .nav-copy.inspect-context-flash,
+  .inspect-page .nav-header .nav-copy.inspect-context-flash .nav-title,
+  .inspect-page .nav-header .nav-copy.inspect-context-flash .nav-sub{
+    animation:none;
+  }
+}
