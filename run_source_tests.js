@@ -277,10 +277,10 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261129-multiroom-v1/);
- assert.match(html,/app\.js\?v=mp-20261129-multiroom-v1/);
- assert.match(sw,/moveproof-ios-shell-2026-11-29-v15-multiroom/);
- assert.match(sw,/styles\.css\?v=mp-20261129-multiroom-v1/);
+ assert.match(html,/styles\.css\?v=mp-20261129-inspection-focus-v2/);
+ assert.match(html,/app\.js\?v=mp-20261129-inspection-focus-v2/);
+ assert.match(sw,/moveproof-ios-shell-2026-11-29-v16-inspection-focus/);
+ assert.match(sw,/styles\.css\?v=mp-20261129-inspection-focus-v2/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
@@ -702,7 +702,8 @@ test('All room types begin closed and no items are selected by default',()=>{
  assert.equal(run('data.openedRoom'),'');
  const html=el('app').innerHTML;
  assert.match(html,/Add another room/);
- assert.match(html,/Other Room/);
+ assert.equal((html.match(/data-a="room-form-open"/g)||[]).length,1);
+ assert.doesNotMatch(html,/Other Room · name it/);
  assert.match(html,/Continue to condition recording/);
  assert.match(html,/disabled/);
  assert.doesNotMatch(html,/aria-expanded="true"[^>]*data-a="toggle-room"/);
@@ -781,6 +782,36 @@ test('OFFLINE badge removed from Android and iPhone headers',()=>{
   const html=fs.readFileSync(path.join(__dirname,file),'utf8');
   assert.match(html,/id="room-complete-dialog"/);
  }
+});
+
+test('Single add-room action still exposes every room type and custom room naming',()=>{
+ run("data.draft={id:'room-form-case',propertyId:'al-sadd',type:'move-in',selected:[],custom:[],details:{},rooms:baseDraftRooms()};data.roomFormOpen=false;data.openedRoom='';nav('rooms')");
+ let html=el('app').innerHTML;
+ assert.equal((html.match(/data-a="room-form-open"/g)||[]).length,1);
+ assert.match(html,/Add another room/);
+ assert.doesNotMatch(html,/Other Room · name it/);
+ run("openRoomForm('Bedroom')");
+ html=el('app').innerHTML;
+ for(const type of ['Living Room','Bedroom','Kitchen','Bathroom','Other'])assert.match(html,new RegExp('<option value="'+type+'"'));
+ assert.match(html,/Room name \(required for Other Room\)/);
+});
+test('Inspection item name and room progress share the highlighted box on both platforms',()=>{
+ for(const cssFile of ['app/src/main/assets/styles.css','docs/styles.css']){
+  const css=fs.readFileSync(path.join(__dirname,cssFile),'utf8');
+  assert.match(css,/\.inspect-page \.nav-header \.nav-copy\s*\{/);
+  assert.match(css,/border:2px solid var\(--wine\)/);
+  assert.match(css,/background:var\(--sand\)/);
+  assert.match(css,/\.room-add-actions\{grid-template-columns:1fr\}/);
+ }
+ for(const appFile of ['app/src/main/assets/app.js','docs/app.js']){
+  const code=fs.readFileSync(path.join(__dirname,appFile),'utf8');
+  assert.match(code,/class="page inspect-page"/);
+ }
+ run("data.draft={id:'inspection-case',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::AC','Bedroom::Door','Bedroom::Wardrobe','Kitchen::Wall'],custom:[],details:{}};data.selectedKey='Bedroom::Wardrobe';nav('condition')");
+ const page=el('app').innerHTML;
+ assert.match(page,/class="page inspect-page"/);
+ assert.match(page,/class="nav-title">Wardrobe<\/h1>/);
+ assert.match(page,/Bedroom · Item 3 of 4/);
 });
 (async()=>{
   try {

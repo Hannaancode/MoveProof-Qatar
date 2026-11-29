@@ -278,3 +278,18 @@ body{background:#FFFFFF;color:var(--ink)}
 .room-complete-choices{display:grid;gap:9px;margin-bottom:14px}
 .room-next-choice{min-height:47px}
 @media(max-width:365px){.room-add-actions{grid-template-columns:1fr}.room-add-actions .outline-btn{font-size:12px}}
+
+/* One room action opens the existing full room-type and custom-name form. */
+.room-add-actions{grid-template-columns:1fr}
+/* Steady, high-contrast focus around both item name and room/progress context. */
+.inspect-page .nav-header .nav-copy{
+  flex:1;min-width:0;
+  background:var(--sand);
+  color:var(--ink);
+  border:2px solid var(--wine);
+  border-radius:14px;
+  padding:10px 12px;
+  box-shadow:0 4px 14px #8a153814;
+}
+.inspect-page .nav-header .nav-title{color:var(--ink);overflow-wrap:anywhere}
+.inspect-page .nav-header .nav-sub{color:#434956;font-weight:700;overflow-wrap:anywhere}
