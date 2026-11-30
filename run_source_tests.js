@@ -278,8 +278,8 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
  assert.match(html,/styles\.css\?v=mp-20261130-gallery-repair-v1/);
- assert.match(html,/app\.js\?v=mp-20261130-gallery-repair-v1/);
- assert.match(sw,/moveproof-ios-shell-2026-11-30-v26-gallery-repair/);
+ assert.match(html,/app\.js\?v=mp-20261130-selection-toggle-v1/);
+ assert.match(sw,/moveproof-ios-shell-2026-11-30-v27-selection-toggle/);
  assert.match(sw,/styles\.css\?v=mp-20261130-gallery-repair-v1/);
  assert.match(init,/updateViaCache:'none'/);
 });
