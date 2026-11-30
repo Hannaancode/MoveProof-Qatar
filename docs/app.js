@@ -53,7 +53,7 @@ const propAddress=x=>{const p=propertyById(x);if(!p)return '';return [p.zone&&`Z
 const stored=(()=>{try{return JSON.parse(localStorage.getItem(STORE)||'null');}catch{return null}})();
 const storedDrafts=(Array.isArray(stored?.drafts)?stored.drafts:(stored?.draft?[stored.draft]:[])).filter(d=>d&&typeof d==='object'&&d.id&&Array.isArray(d.selected)&&d.details);
 const activeDraft=storedDrafts.find(d=>d.id===stored?.activeDraftId)||(stored?.draft?storedDrafts[0]:null);
-const data={properties:Array.isArray(stored?.properties)&&stored.properties.some(p=>p&&p.id)?stored.properties.filter(p=>p&&p.id):structuredClone(DEFAULT_PROPERTIES),showPropertyForm:false,editingPropertyId:null,deletePropertyMode:false,propertyMenuOpen:false,newInspectionOpen:false,newInspectionChoice:null,moveoutIndependentOpen:false,records:Array.isArray(stored?.records)?stored.records.filter(isRealRecord):[],drafts:storedDrafts,draft:activeDraft,propertyId:stored?.propertyId||'al-sadd',type:stored?.type||'move-in',page:'dashboard',flashInspectHeader:false,itemPickerOpen:false,openedRoom:'',roomFormOpen:false,roomFormType:'Other',customFormRoom:null,selectedKey:null,returnReview:false,photoError:'',skipPhoto:false,recordsProperty:stored?.propertyId||'al-sadd',recordsItem:'Bedroom::Wardrobe',recordsRoom:'',recordsDeleteOpen:false,lastFinishedId:null,toastTimer:null,cameraStream:null};
+const data={properties:Array.isArray(stored?.properties)?stored.properties.filter(p=>p&&p.id):structuredClone(DEFAULT_PROPERTIES),showPropertyForm:false,editingPropertyId:null,deletePropertyMode:false,propertyMenuOpen:false,newInspectionOpen:false,newInspectionChoice:null,moveoutIndependentOpen:false,records:Array.isArray(stored?.records)?stored.records.filter(isRealRecord):[],drafts:storedDrafts,draft:activeDraft,propertyId:(Array.isArray(stored?.properties)?(stored.properties.some(p=>p?.id===stored?.propertyId)?stored.propertyId:(stored.properties.find(p=>p?.id)?.id||null)):'al-sadd'),type:stored?.type||'move-in',page:'dashboard',flashInspectHeader:false,itemPickerOpen:false,openedRoom:'',roomFormOpen:false,roomFormType:'Other',customFormRoom:null,selectedKey:null,returnReview:false,photoError:'',skipPhoto:false,recordsProperty:stored?.propertyId||null,recordsItem:'Bedroom::Wardrobe',recordsRoom:'',recordsDeleteOpen:false,lastFinishedId:null,toastTimer:null,cameraStream:null};
 const app=document.getElementById('app');const dlg=document.getElementById('camera-dialog');const video=document.getElementById('camera-video');
 function persist(){try{if(data.draft)data.draft.updatedAt=new Date().toISOString();localStorage.setItem(STORE,JSON.stringify({properties:data.properties,records:data.records,drafts:data.drafts,activeDraftId:data.draft?.id||null,propertyId:data.propertyId,type:data.type}));return true}catch(err){toast('Storage limit reached. Photos may not survive a refresh; try fewer or smaller pictures.');return false}}
 function toast(message){const t=document.getElementById('toast');t.textContent=message;t.classList.add('show');clearTimeout(data.toastTimer);data.toastTimer=setTimeout(()=>t.classList.remove('show'),4000)}
@@ -80,10 +80,11 @@ function propertyManager(){
  const selected=propertyById(data.propertyId);
  const address=[['House No.',selected?.building],['Street',selected?.street],['Zone',selected?.zone]];
  return `<section class="property-box property-manager" aria-label="Manage properties"><span class="field-label" id="selected-property-label">Selected property</span>
- <button id="main-property" type="button" class="property-primary-trigger" data-a="toggle-property-menu" aria-controls="property-options" aria-expanded="${data.propertyMenuOpen}" aria-labelledby="selected-property-label selected-property-name"><span id="selected-property-name">${escapeHtml(selected?.name||'Select property')}</span>${ico(data.propertyMenuOpen?'up':'down',19)}</button>
+ <button id="main-property" type="button" class="property-primary-trigger" data-a="toggle-property-menu" aria-controls="property-options" aria-expanded="${data.propertyMenuOpen}" aria-labelledby="selected-property-label selected-property-name"><span id="selected-property-name">${escapeHtml(selected?.name||'No available apartments')}</span>${ico(data.propertyMenuOpen?'up':'down',19)}</button>
  ${data.propertyMenuOpen?`<section id="property-options" class="property-list-panel" aria-label="Apartments and villas"><h3>APARTMENTS &amp; VILLAS</h3><div class="property-list" role="radiogroup" aria-label="Choose property">
- ${data.properties.map(p=>`<div class="property-row ${p.id===data.propertyId?'is-selected':''}"><button type="button" class="property-choose" data-a="select-property" data-v="${escapeHtml(p.id)}" role="radio" aria-checked="${p.id===data.propertyId}" aria-label="Select ${escapeHtml(p.name)}"><span class="property-radio" aria-hidden="true"></span><span class="property-identity"><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.type)}</small></span></button>${data.deletePropertyMode?`<button type="button" class="property-small-action property-delete" data-a="delete-property" data-v="${escapeHtml(p.id)}" aria-label="Delete ${escapeHtml(p.name)}">${ico('trash',19)}</button>`:`<button type="button" class="property-small-action property-edit" data-a="edit-property" data-v="${escapeHtml(p.id)}" aria-label="Edit ${escapeHtml(p.name)}">${ico('edit',18)}</button>`}</div>`).join('')}
- </div><div class="property-manager-actions">${data.deletePropertyMode?`<button type="button" class="outline-btn" data-a="toggle-delete-property-mode">Exit Delete Mode</button>`:`<button type="button" class="outline-btn" data-a="add-property">${ico('plus',16)} Add Property</button><button type="button" class="action-btn" data-a="toggle-delete-property-mode">Delete Property</button>`}</div>${data.deletePropertyMode?`<p class="property-delete-hint">Choose the delete icon beside a property, or exit deletion mode.</p>`:''}</section>`:''}
+ ${!data.properties.length?'<p class="property-delete-hint" role="status">No available apartments. Add an apartment or villa to get started.</p>':''}
+  ${data.properties.map(p=>`<div class="property-row ${p.id===data.propertyId?'is-selected':''}"><button type="button" class="property-choose" data-a="select-property" data-v="${escapeHtml(p.id)}" role="radio" aria-checked="${p.id===data.propertyId}" aria-label="Select ${escapeHtml(p.name)}"><span class="property-radio" aria-hidden="true"></span><span class="property-identity"><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.type)}</small></span></button>${data.deletePropertyMode?`<button type="button" class="property-small-action property-delete" data-a="delete-property" data-v="${escapeHtml(p.id)}" aria-label="Delete ${escapeHtml(p.name)}">${ico('trash',19)}</button>`:`<button type="button" class="property-small-action property-edit" data-a="edit-property" data-v="${escapeHtml(p.id)}" aria-label="Edit ${escapeHtml(p.name)}">${ico('edit',18)}</button>`}</div>`).join('')}
+ </div><div class="property-manager-actions">${data.deletePropertyMode?`<button type="button" class="outline-btn" data-a="toggle-delete-property-mode">Exit Delete Mode</button>`:`<button type="button" class="outline-btn" data-a="add-property">${ico('plus',16)} Add Property</button>${data.properties.length?'<button type="button" class="action-btn" data-a="toggle-delete-property-mode">Delete Property</button>':''}`}</div>${data.deletePropertyMode?`<p class="property-delete-hint">Choose the delete icon beside a property, or exit deletion mode.</p>`:''}</section>`:''}
  <div class="property-address-bar">${address.map(([label,val])=>`<div><strong>${label}</strong><span>${escapeHtml(val||'Not entered')}</span></div>`).join('')}</div></section>`;
 }
 function propertyFieldError(field,message){
@@ -107,7 +108,7 @@ function closePropertyForm(){data.showPropertyForm=false;data.editingPropertyId=
 function requestPropertyDeletion(propertyId){
  const p=propertyById(propertyId);
  if(!p)return;
- if(data.properties.length<=1){toast('Keep at least one property. Add another before deleting this one.');return}
+ 
  if(data.records.some(r=>r.propertyId===propertyId)||data.drafts.some(d=>d.propertyId===propertyId)){
   toast('This property has inspections or drafts. Delete those records first to protect your evidence.');return;
  }
@@ -127,7 +128,7 @@ ${data.newInspectionOpen?`<div id="new-inspection-options" class="hero-dropdown-
 
 function selectInspectionType(value){if(value==='move-in'||value==='move-out'){data.newInspectionChoice=data.newInspectionChoice===value?null:value;render()}}
 function toggleNewInspectionDropdown(){data.newInspectionOpen=!data.newInspectionOpen;data.newInspectionChoice=null;render();document.getElementById('new-inspection-toggle')?.focus()}
-function beginNewInspection(){const choice=data.newInspectionChoice;if(choice!=='move-in'&&choice!=='move-out'){toast('Choose Move-in or Move-out first.');return}data.type=choice;persist();if(choice==='move-out'){data.moveoutIndependentOpen=false;nav('moveout-select')}else startNew()}
+function beginNewInspection(){if(!propertyById(data.propertyId)){toast('Add an apartment or villa before starting an inspection.');data.newInspectionOpen=false;data.newInspectionChoice=null;data.propertyMenuOpen=true;render();return}const choice=data.newInspectionChoice;if(choice!=='move-in'&&choice!=='move-out'){toast('Choose Move-in or Move-out first.');return}data.type=choice;persist();if(choice==='move-out'){data.moveoutIndependentOpen=false;nav('moveout-select')}else startNew()}
 function beginLinkedMoveOut(propertyId){if(!propertyById(propertyId))return;const state=moveOutState(propertyId);if(!state.missing.length){toast('There are no outstanding move-out items for this property.');return}startMoveOutFromHistory(propertyId,state.missing)}
 function toggleIndependentOptions(){data.moveoutIndependentOpen=!data.moveoutIndependentOpen;render()}
 function moveOutSelectionPage(){
@@ -168,6 +169,7 @@ function startIndependentMoveOut(propertyId){
 }
 
 function startNew(){
+  if(!propertyById(data.propertyId)){toast('Add an apartment or villa before starting an inspection.');nav('dashboard');return}
   const status=data.type==='move-out'?moveOutState(data.propertyId):null;
   const selected=[];
   const custom=selected.filter(key=>!isStandardKey(key)).map(key=>{const found=status?.baseline? savedItemsInRecord(status.baseline).find(item=>item.key===key):null;return {...parseKey(key),category:found?.category||'',notes:''}});
@@ -232,13 +234,13 @@ function executeDeletion(){
   render();toast('Draft deleted');
  }else if(request.kind==='property'){
   const existing=propertyById(request.id);
-  if(!existing||data.properties.length<=1)return;
+  if(!existing)return;
   if(data.records.some(r=>r.propertyId===request.id)||data.drafts.some(d=>d.propertyId===request.id)){
    toast('This property has saved evidence. Delete its inspections and drafts first.');return;
   }
   const oldProperties=data.properties,oldPropertyId=data.propertyId,oldRecordsProperty=data.recordsProperty;
   data.properties=data.properties.filter(p=>p.id!==request.id);
-  if(data.propertyId===request.id)data.propertyId=data.properties[0].id;
+  if(data.propertyId===request.id)data.propertyId=data.properties[0]?.id||null;
   if(data.recordsProperty===request.id)data.recordsProperty=data.propertyId;
   if(!persist()){
    data.properties=oldProperties;data.propertyId=oldPropertyId;data.recordsProperty=oldRecordsProperty;return;
