@@ -277,10 +277,10 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261130-multiple-photos-v1/);
- assert.match(html,/app\.js\?v=mp-20261130-multiple-photos-v1/);
- assert.match(sw,/moveproof-ios-shell-2026-11-30-v25-multiple-photos/);
- assert.match(sw,/styles\.css\?v=mp-20261130-multiple-photos-v1/);
+ assert.match(html,/styles\.css\?v=mp-20261130-gallery-repair-v1/);
+ assert.match(html,/app\.js\?v=mp-20261130-gallery-repair-v1/);
+ assert.match(sw,/moveproof-ios-shell-2026-11-30-v26-gallery-repair/);
+ assert.match(sw,/styles\.css\?v=mp-20261130-gallery-repair-v1/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
@@ -1138,13 +1138,13 @@ test('iPhone app blocks page zoom while photo and video viewing stay unrestricte
  const css=fs.readFileSync(path.join(__dirname,'docs/styles.css'),'utf8');
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
- assert.match(html,/src="zoom-controls\.js\?v=mp-20261130-multiple-photos-v1"/);
+ assert.match(html,/src="zoom-controls\.js\?v=mp-20261130-gallery-repair-v1"/);
  assert.doesNotMatch(html,/user-scalable=no|maximum-scale=1/);
  assert.match(css,/\.app-frame\{touch-action:pan-x pan-y\}/);
  assert.match(css,/#photo-dialog,#pwa-video-dialog\{touch-action:auto\}/);
  assert.match(css,/#photo-dialog \.photo-stage\{touch-action:none\}/);
  assert.match(css,/font-size:max\(16px,1em\)/);
- assert.match(sw,/zoom-controls\.js\?v=mp-20261130-multiple-photos-v1/);
+ assert.match(sw,/zoom-controls\.js\?v=mp-20261130-gallery-repair-v1/);
  const listeners={};
  let photoOpen=false,videoOpen=false;
  const fakeDoc={
@@ -1252,8 +1252,11 @@ test('Camera button uses camera preview without invoking gallery file chooser on
   assert.match(js,/function openCamera\(\)/);
   assert.match(js,/function updateItemPhotos\(/);
   assert.match(js,/function removeItemPhoto\(/);
-  assert.match(js,/gallery\.addEventListener\('change',async\(\)=>\{/);
-  assert.match(js,/Promise\.all\(files\.map\(async file=>/);
+  assert.match(js,/async function handleGalleryFiles\(input\)/);
+  assert.match(js,/if\(t.id==='gallery-input'\)/);
+  assert.match(js,/data-a="camera"/);
+  assert.match(js,/class="outline-btn gallery-picker"/);
+  assert.doesNotMatch(js,/gallery\.addEventListener\('change'/);
   assert.doesNotMatch(js,/case 'camera':pickPhotoCamera\(\)/);
   assert.match(js,/videoUri/);
  }
@@ -1261,7 +1264,7 @@ test('Camera button uses camera preview without invoking gallery file chooser on
  assert.doesNotMatch(html,/id="pwa-photo-capture"/);
  for(const file of ['docs/index.html','app/src/main/assets/index.html']){
   const source=fs.readFileSync(path.join(__dirname,file),'utf8');
-  assert.match(source,/id="gallery-input" accept="image\/\*" multiple/);
+  assert.doesNotMatch(source,/id="gallery-input"/);
   assert.match(source,/data-photo="retake"/);
   assert.match(source,/data-photo="remove"/);
   assert.match(source,/id="pwa-video-player"|id="photo-dialog"/);
@@ -1270,9 +1273,65 @@ test('Camera button uses camera preview without invoking gallery file chooser on
   const css=fs.readFileSync(path.join(__dirname,p),'utf8');
   assert.match(css,/\.photo-edit-actions\[hidden\]\{display:none\}/);
   assert.match(css,/\.photo-gallery-thumb/);
+  assert.match(css,/\.gallery-picker \.gallery-file-input\{/);
+ }
+});
+
+test('Gallery file input is attached to visible Gallery control on both platforms',()=>{
+ for(const p of ['app/src/main/assets/app.js','docs/app.js']){
+  const js=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.match(js,/class="outline-btn gallery-picker"/);
+  assert.match(js,/id="gallery-input" class="gallery-file-input"/);
+  assert.match(js,/accept="image\/\*,\.heic,\.heif" multiple/);
+  assert.doesNotMatch(js,/case 'gallery':pickGallery\(\)/);
+  assert.doesNotMatch(js,/function pickGallery\(\)/);
+  assert.match(js,/handleGalleryFiles\(t\)/);
+  assert.match(js,/if\(t.id==='gallery-input'\)/);
+  assert.match(js,/if\(!updateItemPhotos\(item,photos\)\)/);
+  assert.match(js,/const files=Array.from\(input\?\.files\|\|\[\]\)/);
  }
 });
 (async()=>{
+
+  try{
+    const original={draft:run('data.draft'),key:run('data.selectedKey'),page:run('data.page')};
+    ctx.Image=class{
+      constructor(){this.naturalWidth=900;this.naturalHeight=600}
+      set src(v){this.srcValue=v;if(this.onload)this.onload()}
+    };
+    ctx.FileReader=class{
+      readAsDataURL(file){this.result=file.payload||'data:image/jpeg;base64,YWJj';if(this.onload)this.onload()}
+    };
+    run("data.draft={id:'gallery-e2e',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wardrobe','Kitchen::Wall'],custom:[],details:{'Bedroom::Wardrobe':{condition:'Good',photo:'data:image/jpeg;base64,Y2FtZXJh',additionalPhotos:[],ack:false},'Kitchen::Wall':{condition:'Good',photo:null,ack:false}}};data.selectedKey='Bedroom::Wardrobe';nav('condition')");
+    ctx.galleryTestInput={id:'gallery-input',value:'three photos',files:[
+      {name:'first.jpg',type:'image/jpeg',size:123,payload:'data:image/jpeg;base64,YWJj'},
+      {name:'second.jpg',type:'image/jpeg',size:234,payload:'data:image/jpeg;base64,ZGVm'},
+      {name:'unsupported.txt',type:'text/plain',size:101,payload:'data:text/plain;base64,aGVsbG8='}
+    ]};
+    await run('handleGalleryFiles(galleryTestInput)');
+    assert.equal(ctx.galleryTestInput.value,'');
+    assert.equal(run("itemPhotos(data.draft.details['Bedroom::Wardrobe']).length"),3);
+    assert.equal(run("itemPhotos(data.draft.details['Kitchen::Wall']).length"),0);
+    assert.equal((el('app').innerHTML.match(/data-a="view-draft-photo"/g)||[]).length,3);
+    ctx.galleryTestInput.files=[{name:'third.jpg',type:'image/jpeg',size:250,payload:'data:image/jpeg;base64,Z2hp'}];
+    await run('handleGalleryFiles(galleryTestInput)');
+    assert.equal(run("itemPhotos(data.draft.details['Bedroom::Wardrobe']).length"),4);
+    assert.equal((el('app').innerHTML.match(/data-a="view-draft-photo"/g)||[]).length,4);
+    const persisted=JSON.parse(storage.get('moveproof-qatar-prototype-v1'));
+    assert.equal(persisted.drafts.find(d=>d.id==='gallery-e2e').details['Bedroom::Wardrobe'].additionalPhotos.length,3);
+    // Gallery works on an item with zero existing photos, too.
+    run("data.selectedKey='Kitchen::Wall';nav('condition')");
+    ctx.galleryTestInput.files=[{name:'kitchen.jpeg',type:'image/jpeg',size:120,payload:'data:image/jpeg;base64,a2l0Y2hlbg=='}];
+    await run('handleGalleryFiles(galleryTestInput)');
+    assert.equal(run("itemPhotos(data.draft.details['Kitchen::Wall']).length"),1);
+    outputs.push({test:'Gallery after camera + repeated gallery + first gallery + partial failure',status:'PASS'});
+    ctx.galleryOldState=original;
+    run('data.draft=galleryOldState.draft;data.selectedKey=galleryOldState.key;data.page=galleryOldState.page;render()');
+    delete ctx.galleryOldState;delete ctx.galleryTestInput;delete ctx.FileReader;delete ctx.Image;
+  }catch(error){
+    outputs.push({test:'Gallery after camera + repeated gallery + first gallery + partial failure',status:'FAIL',error:String(error)});
+    process.exitCode=1;
+  }
   try {
     run("startNew();data.draft.selected=['Bedroom::Wardrobe'];data.selectedKey='Bedroom::Wardrobe';nav('condition')");
     ctx.navigator.mediaDevices={getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})};

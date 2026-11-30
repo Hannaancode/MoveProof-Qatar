@@ -411,3 +411,8 @@ body{background:#FFFFFF;color:var(--ink)}
 .photo-edit-actions button{flex:1;max-width:200px;min-height:44px;border-radius:10px;border:1px solid #d6a7b5;background:#fff;color:var(--wine);font:inherit;font-size:13px;font-weight:750}
 .photo-edit-actions button[data-photo="remove"]{border-color:#d6a7b5;background:#2c171e;color:#fff}
 .photo-edit-actions button:focus-visible,.photo-gallery-thumb:focus-visible,.record-photo-thumb:focus-visible{outline:3px solid var(--wine);outline-offset:2px}
+
+/* Native file input receives the tap directly; don't open an invisible input in Safari. */
+.photo-buttons .gallery-picker{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-width:0;min-height:48px;overflow:hidden;cursor:pointer}
+.gallery-picker .gallery-file-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1;font-size:16px}
+.gallery-picker:focus-within{outline:3px solid var(--wine);outline-offset:2px}

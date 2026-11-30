@@ -54,7 +54,7 @@ const stored=(()=>{try{return JSON.parse(localStorage.getItem(STORE)||'null');}c
 const storedDrafts=(Array.isArray(stored?.drafts)?stored.drafts:(stored?.draft?[stored.draft]:[])).filter(d=>d&&typeof d==='object'&&d.id&&Array.isArray(d.selected)&&d.details);
 const activeDraft=storedDrafts.find(d=>d.id===stored?.activeDraftId)||(stored?.draft?storedDrafts[0]:null);
 const data={properties:Array.isArray(stored?.properties)&&stored.properties.some(p=>p&&p.id)?stored.properties.filter(p=>p&&p.id):structuredClone(DEFAULT_PROPERTIES),showPropertyForm:false,editingPropertyId:null,deletePropertyMode:false,propertyMenuOpen:false,newInspectionOpen:false,newInspectionChoice:null,moveoutIndependentOpen:false,records:Array.isArray(stored?.records)?stored.records.filter(isRealRecord):[],drafts:storedDrafts,draft:activeDraft,propertyId:stored?.propertyId||'al-sadd',type:stored?.type||'move-in',page:'dashboard',flashInspectHeader:false,itemPickerOpen:false,openedRoom:'',roomFormOpen:false,roomFormType:'Other',customFormRoom:null,selectedKey:null,returnReview:false,photoError:'',skipPhoto:false,recordsProperty:stored?.propertyId||'al-sadd',recordsItem:'Bedroom::Wardrobe',recordsRoom:'',recordsDeleteOpen:false,lastFinishedId:null,toastTimer:null,cameraStream:null};
-const app=document.getElementById('app');const dlg=document.getElementById('camera-dialog');const video=document.getElementById('camera-video');const gallery=document.getElementById('gallery-input');
+const app=document.getElementById('app');const dlg=document.getElementById('camera-dialog');const video=document.getElementById('camera-video');
 function persist(){try{if(data.draft)data.draft.updatedAt=new Date().toISOString();localStorage.setItem(STORE,JSON.stringify({properties:data.properties,records:data.records,drafts:data.drafts,activeDraftId:data.draft?.id||null,propertyId:data.propertyId,type:data.type}));return true}catch(err){toast('Storage limit reached. Photos may not survive a refresh; try fewer or smaller pictures.');return false}}
 function toast(message){const t=document.getElementById('toast');t.textContent=message;t.classList.add('show');clearTimeout(data.toastTimer);data.toastTimer=setTimeout(()=>t.classList.remove('show'),4000)}
 function nav(page){if(page==='dashboard'&&data.draft)persist();if(page!=='dashboard'){data.propertyMenuOpen=false;data.deletePropertyMode=false}if(page!=='record-items')data.recordsDeleteOpen=false;if(page!=='moveout-select')data.moveoutIndependentOpen=false;if(page!=='dashboard'){data.newInspectionOpen=false;data.newInspectionChoice=null}stopCamera();data.itemPickerOpen=false;data.page=page;data.flashInspectHeader=page==='condition';data.photoError='';render();window.scrollTo(0,0)}
@@ -385,7 +385,7 @@ ${data.draft.selected.map(key=>{const info=parseKey(key),d=data.draft.details[ke
 ${stepper(3)}<div class="eyebrow">Step 03 · Capture condition</div><h2 style="font-size:20px;margin:7px 0 3px;letter-spacing:-.6px">What is the item's condition?</h2><p class="subhead">Choose an option, add photos or notes, and save.</p>${moveInReference(data.draft,k)}
 <section class="section-card"><h3>Condition <span style="color:var(--wine)">*</span></h3><div class="condition-grid">${['Good','Damaged','Unsure'].map(c=>`<label class="condition-choice ${d.condition===c?'selected':''}"><input type="radio" name="condition" value="${c}" ${d.condition===c?'checked':''} data-field="condition"><span>${c}</span></label>`).join('')}</div><label class="field-label condition-description-label" for="condition-description">Describe the condition (optional)</label><textarea class="textarea" id="condition-description" data-field="description" placeholder="e.g. Wardrobe door is loose and has two scratches">${escapeHtml(d.description||'')}</textarea><p class="small-meta">You can record the condition in writing even without a photograph.</p></section>
 <section class="section-card"><h3 style="display:flex;justify-content:space-between;align-items:center">Photograph <span class="pill">Optional</span></h3>
-<div class="photo-drop">${hasItemPhoto(d)?`<div class="photo-gallery-grid">${itemPhotos(d).map((image,i)=>`<button type="button" class="photo-gallery-thumb" data-a="view-draft-photo" data-i="${i}" aria-label="View photo ${i+1} of ${itemPhotos(d).length}"><img src="${image}" alt="Photo ${i+1} of ${escapeHtml(name)}"><span class="preview-caption">${ico('search',13)} Photo ${i+1}</span></button>`).join('')}</div>`:`<span class="photo-icon">${ico('image',28)}</span><strong style="font-size:12px;color:#818b96">No photo selected</strong><span class="photo-hint">A visual record can help at move-out</span>`}</div><div class="photo-buttons"><button type="button" class="outline-btn" data-a="camera">${ico('camera',17)} ${hasItemPhoto(d)?'Add photo':'Take photo'}</button><button type="button" class="outline-btn" data-a="gallery">${ico('image',17)} Gallery</button></div>
+<div class="photo-drop">${hasItemPhoto(d)?`<div class="photo-gallery-grid">${itemPhotos(d).map((image,i)=>`<button type="button" class="photo-gallery-thumb" data-a="view-draft-photo" data-i="${i}" aria-label="View photo ${i+1} of ${itemPhotos(d).length}"><img src="${image}" alt="Photo ${i+1} of ${escapeHtml(name)}"><span class="preview-caption">${ico('search',13)} Photo ${i+1}</span></button>`).join('')}</div>`:`<span class="photo-icon">${ico('image',28)}</span><strong style="font-size:12px;color:#818b96">No photo selected</strong><span class="photo-hint">A visual record can help at move-out</span>`}</div><div class="photo-buttons"><button type="button" class="outline-btn" data-a="camera">${ico('camera',17)} ${hasItemPhoto(d)?'Add photo':'Take photo'}</button><label class="outline-btn gallery-picker" aria-label="Add photos from Gallery">${ico('image',17)} Gallery<input type="file" id="gallery-input" class="gallery-file-input" accept="image/*,.heic,.heif" multiple aria-label="Choose photographs from device"></label></div>
 <p class="capture-helper">Take photos with the iPhone camera. Record video using the iPhone camera app.</p><div class="video-evidence">${d.videoUri?`<span class="video-saved">${ico('check',15)} Video saved in this web app</span><button type="button" class="outline-btn button-inline" data-a="play-video" data-v="${escapeHtml(d.videoUri)}">${ico('video',15)} Play video</button><button type="button" class="outline-btn button-inline" data-a="unlink-video">Unlink</button>`:`<span class="small-meta">Videos are stored offline in this web app until deleted. Save an extra copy to Photos if needed.</span><button type="button" class="outline-btn button-inline" data-a="record-video">${ico('video',15)} Record video</button><button type="button" class="outline-btn button-inline" data-a="import-video">${ico('folder',15)} Choose video</button>`}</div>
 ${data.photoError?`<div class="notice error" role="alert">${ico('alert',19)}<div class="notice-body"><strong>Photo could not be added</strong><div>${escapeHtml(data.photoError)}</div><div class="notice-actions"><button type="button" class="outline-btn" data-a="camera">${ico('refresh',14)} Retry photo</button><button type="button" class="outline-btn" data-a="skip-photo">Continue without photo</button></div></div></div>`:d.skipPhoto&&!d.photo?`<div class="notice neutral">${ico('info',18)}<div class="notice-body">Continuing without a photograph. If you do not attach a photo or video, you must acknowledge the missing evidence for this item during review.</div></div>`:''}</section>
 <section class="section-card"><h3>Notes <span class="pill">Optional</span></h3><label class="field-label" for="condition-notes">Describe any visible marks or damage</label><textarea class="textarea" id="condition-notes" data-field="notes" placeholder="e.g. Small scratch on right door">${escapeHtml(d.notes)}</textarea><div class="help-row" style="margin-top:10px">${ico('clock',14)} Date & time saved when you save this item</div></section>
@@ -649,7 +649,45 @@ function capture(){
   render();if(ok)toast(index===null?'Photo added to this item':'Photo retaken');
  }catch(err){stopCamera();data.photoError='Photo capture failed. Please retry.';render()}
 }
-function pickGallery(){photoReplacementIndex=null;gallery.value='';gallery.click()}
+
+async function handleGalleryFiles(input){
+ const files=Array.from(input?.files||[]);
+ if(input)input.value='';
+ if(!files.length)return;
+ const dr=data.draft,key=data.selectedKey;
+ if(!dr||!key||!dr.selected.includes(key)){toast('Choose an inspection item before adding photos.');return}
+ data.photoError='';
+ const photos=[];let failed=0;
+ for(const file of files){
+  const imageLike=file.type?.startsWith('image/')||/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||'');
+  if(!imageLike||!file.size){failed++;continue}
+  try{
+   const raw=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(Error('Unable to read gallery image'));
+    reader.readAsDataURL(file);
+   });
+   const resized=await resizePhoto(raw,1024,.65);
+   photos.push(resized);
+  }catch(err){failed++}
+ }
+ if(!photos.length){
+  data.photoError='The selected images could not be processed. Try a JPEG or PNG image, or take a new photo.';
+  render();return;
+ }
+ if(data.draft?.id!==dr.id||!dr.selected.includes(key)){toast('The inspection changed. Gallery photos were not attached.');return}
+ const item=dr.details[key]||(dr.details[key]={condition:'',description:'',notes:'',photo:null,ack:false,timestamp:null,skipPhoto:false});
+ if(!updateItemPhotos(item,photos)){
+  data.photoError='The photos could not be stored. Your previous photos are unchanged. Check available device storage.';
+  render();return;
+ }
+ data.photoError='';
+ render();
+ toast(photos.length===1?'Photo added from Gallery':photos.length+' photos added from Gallery');
+ if(failed)toast(failed+' photo'+(failed===1?'':'s')+' could not be processed. Others were saved.');
+}
+
 // The Safari version records through iOS's native file-picker/camera flow.
 // Files are stored as Blobs in IndexedDB, NOT inside localStorage or as Base64.
 
@@ -772,22 +810,6 @@ shutter.addEventListener('contextmenu',e=>e.preventDefault());
 shutter.addEventListener('click',e=>{e.preventDefault();if(e.detail===0)capture()});
 
 
-gallery.addEventListener('change',async()=>{
- const files=Array.from(gallery.files||[]);gallery.value='';
- if(!files.length)return;
- if(files.some(f=>!f.type.startsWith('image/'))){data.photoError='Select photographs only.';render();return}
- const dr=data.draft,key=data.selectedKey;if(!dr||!key||!dr.selected.includes(key))return;
- try{
-  const photos=await Promise.all(files.map(async file=>{
-   const raw=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Unable to read gallery image'));r.readAsDataURL(file)});
-   return resizePhoto(raw);
-  }));
-  if(data.draft?.id!==dr.id||!dr.selected.includes(key)){toast('The inspection has changed. Photos were not attached.');return}
-  const item=dr.details[key]||(dr.details[key]={condition:'',description:'',notes:'',photo:null,ack:false,timestamp:null,skipPhoto:false});
-  if(!updateItemPhotos(item,photos)){data.photoError='Photos could not be saved. Check device storage.';render();return}
-  data.photoError='';render();toast(photos.length===1?'Photo added from gallery':photos.length+' photos added from gallery');
- }catch(err){data.photoError='Could not read or process the selected photos.';render()}
-});
 dlg.addEventListener('click',e=>{const btn=e.target.closest('[data-camera]');if(!btn)return;if(btn.dataset.camera==='close')stopCamera();if(btn.dataset.camera==='record-video')launchNativeVideo()});
 dlg.addEventListener('close',()=>{if(data.cameraStream){for(const track of data.cameraStream.getTracks())track.stop();data.cameraStream=null}video.srcObject=null});
 app.addEventListener('submit',e=>{
@@ -857,7 +879,7 @@ case 'custom-cancel':data.customFormRoom=null;render();break;
 case 'custom-add':{const name=document.getElementById('custom-name')?.value.trim();if(!name){toast('Enter a name for the custom item.');return}if(allItems(data.openedRoom).some(x=>x.toLowerCase()===name.toLowerCase())){toast('That item already exists in this room.');return}const category=document.getElementById('custom-category')?.value||'';const notes=document.getElementById('custom-notes')?.value||'';const key=itemKey(data.openedRoom,name);data.draft.custom.push({room:data.openedRoom,name,category,notes});data.draft.selected.push(key);data.draft.details[key]={condition:'',notes,photo:null,ack:false,timestamp:null,skipPhoto:false};data.customFormRoom=null;persist();render();toast('Custom item added');break}
 case 'rooms-next':if(!data.draft.selected.length){toast('Select at least one item first.');return}data.selectedKey=data.draft.selected.find(k=>!data.draft.details[k]?.condition)||data.draft.selected[0];data.returnReview=false;nav('condition');break;
 case 'camera':photoReplacementIndex=null;await openCamera();break;
-case 'gallery':pickGallery();break;
+
  case 'record-video':launchNativeVideo();break;
 case 'import-video':chooseExistingVideo();break;
  case 'play-video':playSavedVideo(v);break;
@@ -874,7 +896,7 @@ case 'save-draft':if(data.draft){data.draft.updatedAt=new Date().toISOString();d
 case 'finish':finish();break;
 
 }});
-app.addEventListener('change',e=>{const t=e.target;switch(t.dataset.field){
+app.addEventListener('change',e=>{const t=e.target;if(t.id==='gallery-input'){photoReplacementIndex=null;void handleGalleryFiles(t);return}switch(t.dataset.field){
 case 'property':data.propertyId=t.value;persist();render();break;
 case 'room-type':setRoomFormType(t.value);break;
 case 'item-check':{const key=t.value;if(t.checked&&!data.draft.selected.includes(key))data.draft.selected.push(key);else if(!t.checked)data.draft.selected=data.draft.selected.filter(k=>k!==key);persist();render();break}
