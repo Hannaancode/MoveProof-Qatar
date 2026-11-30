@@ -27,8 +27,9 @@
     <div class="photo-view-head"><span id="photo-caption">Saved photograph</span><button type="button" class="photo-view-close" data-photo="close" aria-label="Close full photograph">✕</button></div>
     <div id="photo-stage" class="photo-stage" aria-label="Full photograph; pinch to zoom and drag to pan"><img id="photo-full" alt="Full saved condition photograph" draggable="false"></div>
     <div class="photo-view-controls"><button type="button" data-photo="out" aria-label="Zoom out">−</button><output id="photo-zoom-value">100%</output><button type="button" data-photo="in" aria-label="Zoom in">+</button><button type="button" data-photo="reset">Fit</button></div>
+    <div id="photo-edit-actions" class="photo-edit-actions" hidden><button type="button" data-photo="retake">Retake photo</button><button type="button" data-photo="remove">Remove photo</button></div>
   </dialog>
-  <input type="file" id="gallery-input" accept="image/*" hidden aria-label="Choose photograph from device">
+  <input type="file" id="gallery-input" accept="image/*" multiple hidden aria-label="Choose photograph from device">
 
   <dialog id="room-complete-dialog" class="room-complete-dialog" aria-modal="true" aria-labelledby="room-complete-title" aria-describedby="room-complete-description">
     <div class="room-complete-panel">

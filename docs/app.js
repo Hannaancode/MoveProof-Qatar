@@ -343,7 +343,9 @@ function addRoomFromForm(){
  data.roomFormOpen=false;data.openedRoom=name;data.customFormRoom=null;render();toast(name+' added');
 }
 
-function moveInReference(draft,key){if(draft?.type!=='move-out')return '';const baseline=data.records.find(r=>r.id===draft.baselineId&&r.type==='move-in');const item=savedItemsInRecord(baseline).find(it=>it.key===key);if(!item)return '';return `<section class="section-card baseline-card"><h3>Recorded at move-in · ${escapeHtml(fmtDate(baseline.date))}</h3><div class="baseline-info"><span class="pill">${escapeHtml(item.condition)}</span>${item.description?`<p>${escapeHtml(item.description)}</p>`:''}${item.notes?`<p>${escapeHtml(item.notes)}</p>`:''}${item.photo?`<button type="button" class="outline-btn button-inline" data-a="view-photo" data-v="${escapeHtml(baseline.id)}" data-k="${escapeHtml(key)}">${ico('image',15)} View move-in photo</button>`:''}${item.videoUri?`<button type="button" class="outline-btn button-inline" data-a="play-video" data-v="${escapeHtml(item.videoUri)}">${ico('video',15)} View move-in video</button>`:''}</div><p class="small-meta">Use this as a reference. Record the condition you see today rather than copying it.</p></section>`}
+function moveInReference(draft,key){if(draft?.type!=='move-out')return '';const baseline=data.records.find(r=>r.id===draft.baselineId&&r.type==='move-in');const item=savedItemsInRecord(baseline).find(it=>it.key===key);if(!item)return '';return `<section class="section-card baseline-card"><h3>Recorded at move-in · ${escapeHtml(fmtDate(baseline.date))}</h3><div class="baseline-info"><span class="pill">${escapeHtml(item.condition)}</span>${item.description?`<p>${escapeHtml(item.description)}</p>`:''}${item.notes?`<p>${escapeHtml(item.notes)}</p>`:''}
+${itemPhotos(item).map((image,i)=>`<button type="button" class="outline-btn button-inline" data-a="view-photo" data-v="${escapeHtml(baseline.id)}" data-k="${escapeHtml(key)}" data-i="${i}">${ico('image',15)} View move-in photo ${i+1}</button>`).join('')}
+${item.videoUri?`<button type="button" class="outline-btn button-inline" data-a="play-video" data-v="${escapeHtml(item.videoUri)}">${ico('video',15)} View move-in video</button>`:''}</div><p class="small-meta">Use this as a reference. Record the condition you see today rather than copying it.</p></section>`}
 
 function rooms(){if(!data.draft){nav('dashboard');return ''}return `${header()}<div class="page">${navhead('Rooms & items',`${propName(data.draft.propertyId)} · ${data.draft.type==='move-in'?'Move-in':'Move-out'}`)}${stepper(2)}<div class="eyebrow">Step 02 · Choose what to inspect</div><h2 style="font-size:20px;letter-spacing:-.6px;margin:7px 0 6px">Select rooms and items</h2><p class="subhead">Expand a room and check the items you want to document. No items are selected by default.</p>
 ${draftRooms().map(r=>{const open=data.openedRoom===r.name;const selectedCount=(data.draft.selected||[]).filter(k=>parseKey(k).room===r.name).length;return `<section class="room-card"><button type="button" class="room-head" data-a="toggle-room" data-v="${escapeHtml(r.name)}" aria-expanded="${open}"><span class="room-icon">${ico(r.icon,19)}</span><strong>${escapeHtml(r.name)}</strong>${selectedCount?`<small>${selectedCount} selected</small>`:''}${ico(open?'up':'down',17)}</button>${open?`<div class="room-body">${allItems(r.name).map(n=>{const key=itemKey(r.name,n);return `<label class="item-line"><input type="checkbox" data-field="item-check" value="${escapeHtml(key)}" ${data.draft.selected.includes(key)?'checked':''}><span class="item-name">${escapeHtml(n)}</span>${(data.draft.details[key]?.condition)?`<span class="selected-note">Recorded</span>`:''}</label>`}).join('')}${!allItems(r.name).length?`<p class="small-meta">No preset items. Add your own item below.</p>`:''}${data.customFormRoom===r.name?`<div class="inline-form"><div class="inline-form-title"><span>Add custom item</span><span class="mini-label">Optional</span></div><div class="form-grid"><div><label class="field-label" for="custom-name">Item name</label><input id="custom-name" class="input" placeholder="e.g. Mirror, light switch" maxlength="55"></div><div><label class="field-label" for="custom-category">Category (optional)</label><select id="custom-category" class="select"><option value="">Select category</option><option>Furniture</option><option>Fixture</option><option>Other</option></select></div><div><label class="field-label" for="custom-notes">Notes (optional)</label><textarea id="custom-notes" class="textarea" placeholder="Any additional details"></textarea></div><div class="row-actions"><button type="button" class="outline-btn button-inline" data-a="custom-cancel">Cancel</button><button type="button" class="action-btn button-inline" data-a="custom-add">${ico('plus',15)} Add item</button></div></div></div>`:`<button type="button" class="outline-btn full button-inline" style="margin-top:11px" data-a="custom-open" data-v="${escapeHtml(r.name)}">${ico('plus',16)} Add custom item</button>`}</div>`:''}</section>`}).join('')}
@@ -351,25 +353,52 @@ ${draftRooms().map(r=>{const open=data.openedRoom===r.name;const selectedCount=(
 <div class="room-add-actions"><button type="button" class="outline-btn full" data-a="room-form-open" data-v="Bedroom">${ico('plus',16)} Add another room</button></div>
 ${data.roomFormOpen?`<section class="section-card room-add-form" aria-label="Add room"><h3>Add room</h3><label class="field-label" for="room-type">Room type</label><select id="room-type" class="select" data-field="room-type" aria-controls="room-custom-name">${['Living Room','Bedroom','Kitchen','Bathroom','Other'].map(t=>`<option value="${t}" ${t===data.roomFormType?'selected':''}>${t==='Other'?'Other Room':t}</option>`).join('')}</select>${data.roomFormType==='Other'?`<div id="room-custom-name"><label class="field-label" for="room-name">Room name</label><input id="room-name" class="input" maxlength="55" placeholder="e.g. Guest Room, Study, Storage Room" autocomplete="off" required></div>`:''}<div class="row-actions room-add-form-buttons"><button type="button" class="outline-btn" data-a="room-form-cancel">Cancel</button><button type="button" class="action-btn" data-a="room-form-save">${ico('plus',15)} Add room</button></div></section>`:''}
 <p class="footer-note">${data.draft.selected.length} item(s) selected · You can revise this list later.</p>${footer(`<button type="button" class="action-btn full" data-a="rooms-next" ${!data.draft.selected.length?'disabled':''}>Continue to condition recording ${ico('chevron',17)}</button>`)}</div>`}
+
+function itemPhotos(item){return [...(item?.photo?[item.photo]:[]),...(Array.isArray(item?.additionalPhotos)?item.additionalPhotos.filter(Boolean):[])]}
+function hasItemPhoto(item){return itemPhotos(item).length>0}
+function updateItemPhotos(item,incoming,replaceIndex=null){
+ if(!item||!Array.isArray(incoming)||!incoming.length||incoming.some(src=>typeof src!=='string'||!/^data:image\/(?:jpeg|png|webp);base64,/i.test(src)))return false;
+ const old={photo:item.photo,additionalPhotos:item.additionalPhotos,ack:item.ack,skipPhoto:item.skipPhoto};
+ const photos=itemPhotos(item);
+ if(replaceIndex!==null){
+  if(!Number.isInteger(replaceIndex)||replaceIndex<0||replaceIndex>=photos.length||incoming.length!==1)return false;
+  photos[replaceIndex]=incoming[0];
+ }else photos.push(...incoming);
+ item.photo=photos[0]||null;item.additionalPhotos=photos.slice(1);item.ack=false;item.skipPhoto=false;
+ if(persist())return true;
+ Object.assign(item,old);return false;
+}
+function removeItemPhoto(item,index){
+ const photos=itemPhotos(item);
+ if(!item||!Number.isInteger(index)||index<0||index>=photos.length)return false;
+ const old={photo:item.photo,additionalPhotos:item.additionalPhotos,ack:item.ack,skipPhoto:item.skipPhoto};
+ photos.splice(index,1);item.photo=photos[0]||null;item.additionalPhotos=photos.slice(1);
+ item.ack=false;item.skipPhoto=!photos.length;
+ if(persist())return true;
+ Object.assign(item,old);return false;
+}
+
 function detail(){if(!data.draft)return null;const key=data.selectedKey||data.draft.selected[0];if(!key)return null;return data.draft.details[key]||(data.draft.details[key]={condition:'',description:'',notes:'',photo:null,ack:false,timestamp:null,skipPhoto:false})}
 function condition(){if(!data.draft){nav('dashboard');return ''}if(!data.draft.selected.includes(data.selectedKey))data.selectedKey=data.draft.selected[0];const k=data.selectedKey;const {room,name}=parseKey(k);const d=detail();const n=data.draft.selected.indexOf(k);return `${header()}<div class="page inspect-page">${navhead(`${name}`,`${room} · Item ${n+1} of ${data.draft.selected.length}`,'rooms',data.flashInspectHeader,true)}
 ${data.itemPickerOpen?`<section class="inspect-item-picker" id="inspect-item-picker" aria-label="Choose item to inspect"><div class="inspect-item-picker-heading">Select an item to inspect</div>
 ${data.draft.selected.map(key=>{const info=parseKey(key),d=data.draft.details[key];return `<button type="button" class="inspect-item-option ${key===data.selectedKey?'is-current':''}" data-a="inspect-select-item" data-v="${escapeHtml(key)}" ${key===data.selectedKey?'aria-current="true"':''}><span class="grow"><strong>${escapeHtml(info.name)}</strong><small>${escapeHtml(info.room)}</small></span><span class="inspect-item-state">${d?.condition?'Recorded':'Not recorded'}</span>${ico('chevron',16)}</button>`}).join('')}</section>`:''}
 ${stepper(3)}<div class="eyebrow">Step 03 · Capture condition</div><h2 style="font-size:20px;margin:7px 0 3px;letter-spacing:-.6px">What is the item's condition?</h2><p class="subhead">Choose an option, add photos or notes, and save.</p>${moveInReference(data.draft,k)}
 <section class="section-card"><h3>Condition <span style="color:var(--wine)">*</span></h3><div class="condition-grid">${['Good','Damaged','Unsure'].map(c=>`<label class="condition-choice ${d.condition===c?'selected':''}"><input type="radio" name="condition" value="${c}" ${d.condition===c?'checked':''} data-field="condition"><span>${c}</span></label>`).join('')}</div><label class="field-label condition-description-label" for="condition-description">Describe the condition (optional)</label><textarea class="textarea" id="condition-description" data-field="description" placeholder="e.g. Wardrobe door is loose and has two scratches">${escapeHtml(d.description||'')}</textarea><p class="small-meta">You can record the condition in writing even without a photograph.</p></section>
-<section class="section-card"><h3 style="display:flex;justify-content:space-between;align-items:center">Photograph <span class="pill">Optional</span></h3><div class="photo-drop">${d.photo?`<button type="button" class="photo-preview-button" data-a="view-draft-photo" aria-label="Open full photograph with zoom"><img src="${d.photo}" alt="Captured condition of ${escapeHtml(name)}"><span class="preview-caption">${ico('search',14)} Tap to view full photo and zoom</span></button>`:`<span class="photo-icon">${ico('image',28)}</span><strong style="font-size:12px;color:#818b96">No photo selected</strong><span class="photo-hint">A visual record can help at move-out</span>`}</div><div class="photo-buttons"><button type="button" class="outline-btn" data-a="camera">${ico('camera',17)} ${d.photo?'Retake photo':'Take photo'}</button><button type="button" class="outline-btn" data-a="gallery">${ico('image',17)} Gallery</button></div><p class="capture-helper">Take photos with the iPhone camera. Record video using the iPhone camera app.</p><div class="video-evidence">${d.videoUri?`<span class="video-saved">${ico('check',15)} Video saved in this web app</span><button type="button" class="outline-btn button-inline" data-a="play-video" data-v="${escapeHtml(d.videoUri)}">${ico('video',15)} Play video</button><button type="button" class="outline-btn button-inline" data-a="unlink-video">Unlink</button>`:`<span class="small-meta">Videos are stored offline in this web app until deleted. Save an extra copy to Photos if needed.</span><button type="button" class="outline-btn button-inline" data-a="record-video">${ico('video',15)} Record video</button><button type="button" class="outline-btn button-inline" data-a="import-video">${ico('folder',15)} Choose video</button>`}</div>${d.photo?`<button class="outline-btn button-inline full" style="margin-top:8px" data-a="remove-photo">${ico('trash',15)} Remove photo</button>`:''}
+<section class="section-card"><h3 style="display:flex;justify-content:space-between;align-items:center">Photograph <span class="pill">Optional</span></h3>
+<div class="photo-drop">${hasItemPhoto(d)?`<div class="photo-gallery-grid">${itemPhotos(d).map((image,i)=>`<button type="button" class="photo-gallery-thumb" data-a="view-draft-photo" data-i="${i}" aria-label="View photo ${i+1} of ${itemPhotos(d).length}"><img src="${image}" alt="Photo ${i+1} of ${escapeHtml(name)}"><span class="preview-caption">${ico('search',13)} Photo ${i+1}</span></button>`).join('')}</div>`:`<span class="photo-icon">${ico('image',28)}</span><strong style="font-size:12px;color:#818b96">No photo selected</strong><span class="photo-hint">A visual record can help at move-out</span>`}</div><div class="photo-buttons"><button type="button" class="outline-btn" data-a="camera">${ico('camera',17)} ${hasItemPhoto(d)?'Add photo':'Take photo'}</button><button type="button" class="outline-btn" data-a="gallery">${ico('image',17)} Gallery</button></div>
+<p class="capture-helper">Take photos with the iPhone camera. Record video using the iPhone camera app.</p><div class="video-evidence">${d.videoUri?`<span class="video-saved">${ico('check',15)} Video saved in this web app</span><button type="button" class="outline-btn button-inline" data-a="play-video" data-v="${escapeHtml(d.videoUri)}">${ico('video',15)} Play video</button><button type="button" class="outline-btn button-inline" data-a="unlink-video">Unlink</button>`:`<span class="small-meta">Videos are stored offline in this web app until deleted. Save an extra copy to Photos if needed.</span><button type="button" class="outline-btn button-inline" data-a="record-video">${ico('video',15)} Record video</button><button type="button" class="outline-btn button-inline" data-a="import-video">${ico('folder',15)} Choose video</button>`}</div>
 ${data.photoError?`<div class="notice error" role="alert">${ico('alert',19)}<div class="notice-body"><strong>Photo could not be added</strong><div>${escapeHtml(data.photoError)}</div><div class="notice-actions"><button type="button" class="outline-btn" data-a="camera">${ico('refresh',14)} Retry photo</button><button type="button" class="outline-btn" data-a="skip-photo">Continue without photo</button></div></div></div>`:d.skipPhoto&&!d.photo?`<div class="notice neutral">${ico('info',18)}<div class="notice-body">Continuing without a photograph. If you do not attach a photo or video, you must acknowledge the missing evidence for this item during review.</div></div>`:''}</section>
 <section class="section-card"><h3>Notes <span class="pill">Optional</span></h3><label class="field-label" for="condition-notes">Describe any visible marks or damage</label><textarea class="textarea" id="condition-notes" data-field="notes" placeholder="e.g. Small scratch on right door">${escapeHtml(d.notes)}</textarea><div class="help-row" style="margin-top:10px">${ico('clock',14)} Date & time saved when you save this item</div></section>
 ${footer(`<div class="row-actions"><button type="button" class="outline-btn" data-a="nav" data-v="${data.returnReview?'review':'rooms'}">Back</button><button type="button" class="action-btn" data-a="save-item">Save item ${ico('chevron',16)}</button></div>`)}</div>`}
-function checkDraft(){const dr=data.draft;if(!dr)return {total:0,done:0,missing:[],incomplete:[],canFinish:false};const selected=dr.selected;const incomplete=selected.filter(k=>!dr.details[k]?.condition);const missing=selected.filter(k=>dr.details[k]?.condition&&!dr.details[k]?.photo&&!dr.details[k]?.videoUri&&!dr.details[k]?.ack);return {total:selected.length,done:selected.length-incomplete.length,missing,incomplete,canFinish:selected.length>0&&!incomplete.length&&!missing.length}}
-function statusFor(k){const d=data.draft.details[k];if(!d?.condition)return ['Incomplete','neutral','info'];if(!d.photo&&!d.videoUri&&!d.ack)return ['Missing visual evidence','warning','alert'];if(!d.photo&&!d.videoUri&&d.ack)return ['Acknowledged','success','check'];return ['Complete','success','check']}
+function checkDraft(){const dr=data.draft;if(!dr)return {total:0,done:0,missing:[],incomplete:[],canFinish:false};const selected=dr.selected;const incomplete=selected.filter(k=>!dr.details[k]?.condition);const missing=selected.filter(k=>dr.details[k]?.condition&&!hasItemPhoto(dr.details[k])&&!dr.details[k]?.videoUri&&!dr.details[k]?.ack);return {total:selected.length,done:selected.length-incomplete.length,missing,incomplete,canFinish:selected.length>0&&!incomplete.length&&!missing.length}}
+function statusFor(k){const d=data.draft.details[k];if(!d?.condition)return ['Incomplete','neutral','info'];if(!hasItemPhoto(d)&&!d.videoUri&&!d.ack)return ['Missing visual evidence','warning','alert'];if(!hasItemPhoto(d)&&!d.videoUri&&d.ack)return ['Acknowledged','success','check'];return ['Complete','success','check']}
 function review(){if(!data.draft){nav('dashboard');return ''}const c=checkDraft();const pct=Math.round(c.done/Math.max(1,c.total)*100);return `${header()}<div class="page">${navhead('Review inspection',`${propName(data.draft.propertyId)} · ${data.draft.type==='move-in'?'Move-in':'Move-out'}`,'condition')}${stepper(4)}<div class="eyebrow">Step 04 · Check everything</div><h2 style="font-size:21px;letter-spacing:-.5px;margin:8px 0 7px">Ready to finish?</h2><p class="subhead">Resolve incomplete items and acknowledge each recorded item without a photo or video.</p>
 <div class="progress-line"><div class="progress-track" role="progressbar" aria-valuenow="${c.done}" aria-valuemin="0" aria-valuemax="${c.total}"><div class="progress-bar" style="width:${pct}%"></div></div><span class="progress-label">${c.done} / ${c.total} recorded</span></div>
 
 ${c.missing.length?`<section class="missing-evidence-summary section-card" aria-labelledby="missing-evidence-title"><h3 id="missing-evidence-title">Missing photos or videos · ${c.missing.length} item${c.missing.length===1?'':'s'}</h3><p class="small-meta">Acknowledge each item separately or add its evidence. One acknowledgment does not apply to other items.</p>
 ${c.missing.map(k=>{const item=parseKey(k);return `<div class="missing-evidence-entry" data-evidence-key="${escapeHtml(k)}"><span class="grow"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.room)} · ${escapeHtml(data.draft.details[k]?.condition||'Not recorded')}</small></span><div class="missing-evidence-actions"><button type="button" class="outline-btn button-inline" data-a="edit-item" data-v="${escapeHtml(k)}">${ico('camera',14)} Add evidence</button><button type="button" class="outline-btn button-inline" data-a="ack" data-v="${escapeHtml(k)}">${ico('check',14)} Acknowledge this item</button></div></div>`}).join('')}</section>`:''}
 
-${draftRooms().filter(r=>data.draft.selected.some(k=>parseKey(k).room===r.name)).map(r=>{const keys=data.draft.selected.filter(k=>parseKey(k).room===r.name);const expanded=data.openedRoom===r.name;return `<section class="review-room"><button type="button" class="review-head" data-a="toggle-review-room" data-v="${escapeHtml(r.name)}" aria-expanded="${expanded}"><span style="color:var(--wine)">${ico(r.icon,18)}</span><strong>${escapeHtml(r.name)}</strong><span class="count">${keys.length} items</span>${ico(expanded?'up':'down',17)}</button>${expanded?`<div class="review-lines">${keys.map(k=>{const {name}=parseKey(k);const [label,tone,symbol]=statusFor(k);const d=data.draft.details[k];const needsPhoto=!!d?.condition&&!d?.photo&&!d?.videoUri&&!d?.ack;return `<div><button type="button" class="review-item" data-a="edit-item" data-v="${escapeHtml(k)}"><span style="color:#87909b">${ico('file',16)}</span><span>${escapeHtml(name)}</span><span class="status ${tone}">${ico(symbol,14)} ${label}</span>${ico('chevron',14)}</button>${needsPhoto?`<div class="review-inline"><div class="notice" role="alert">${ico('alert',19)}<div class="notice-body"><strong>Missing visual evidence</strong><div>“${escapeHtml(name)}” has no photo or video. Add visual evidence or explicitly acknowledge the omission.</div><div class="notice-actions"><button type="button" class="outline-btn" data-a="edit-item" data-v="${escapeHtml(k)}">${ico('camera',14)} Add evidence</button><button type="button" class="outline-btn" data-a="ack" data-v="${escapeHtml(k)}">${ico('check',14)} Acknowledge</button></div></div></div></div>`:!!d?.condition&&!d?.photo&&!d?.videoUri&&d?.ack?`<div class="notice success" style="margin:7px 0 11px">${ico('check',17)} <span>Missing visual evidence explicitly acknowledged for this item.</span></div>`:''}</div>`}).join('')}</div>`:''}</section>`}).join('')}
+${draftRooms().filter(r=>data.draft.selected.some(k=>parseKey(k).room===r.name)).map(r=>{const keys=data.draft.selected.filter(k=>parseKey(k).room===r.name);const expanded=data.openedRoom===r.name;return `<section class="review-room"><button type="button" class="review-head" data-a="toggle-review-room" data-v="${escapeHtml(r.name)}" aria-expanded="${expanded}"><span style="color:var(--wine)">${ico(r.icon,18)}</span><strong>${escapeHtml(r.name)}</strong><span class="count">${keys.length} items</span>${ico(expanded?'up':'down',17)}</button>${expanded?`<div class="review-lines">${keys.map(k=>{const {name}=parseKey(k);const [label,tone,symbol]=statusFor(k);const d=data.draft.details[k];const needsPhoto=!!d?.condition&&!hasItemPhoto(d)&&!d?.videoUri&&!d?.ack;return `<div><button type="button" class="review-item" data-a="edit-item" data-v="${escapeHtml(k)}"><span style="color:#87909b">${ico('file',16)}</span><span>${escapeHtml(name)}</span><span class="status ${tone}">${ico(symbol,14)} ${label}</span>${ico('chevron',14)}</button>${needsPhoto?`<div class="review-inline"><div class="notice" role="alert">${ico('alert',19)}<div class="notice-body"><strong>Missing visual evidence</strong><div>“${escapeHtml(name)}” has no photo or video. Add visual evidence or explicitly acknowledge the omission.</div><div class="notice-actions"><button type="button" class="outline-btn" data-a="edit-item" data-v="${escapeHtml(k)}">${ico('camera',14)} Add evidence</button><button type="button" class="outline-btn" data-a="ack" data-v="${escapeHtml(k)}">${ico('check',14)} Acknowledge</button></div></div></div></div>`:!!d?.condition&&!hasItemPhoto(d)&&!d?.videoUri&&d?.ack?`<div class="notice success" style="margin:7px 0 11px">${ico('check',17)} <span>Missing visual evidence explicitly acknowledged for this item.</span></div>`:''}</div>`}).join('')}</div>`:''}</section>`}).join('')}
 ${!c.canFinish?`<div class="notice neutral" role="status">${ico('lock',18)}<div class="notice-body"><strong>Finish inspection unavailable</strong>${c.incomplete.length?`${c.incomplete.length} item(s) need a condition. `:''}${c.missing.length?`${c.missing.length} item(s) need a photo, video or individual acknowledgment.`:''}</div></div>`:`<div class="notice success">${ico('shield',18)}<div class="notice-body"><strong>Review complete</strong>All required conditions have been recorded and photo exceptions are resolved.</div></div>`}
 ${footer(`<div class="row-actions"><button type="button" class="outline-btn" data-a="save-draft">Save draft</button><button type="button" class="action-btn" data-a="finish" ${!c.canFinish?'disabled':''}>${ico('check',16)} Finish inspection</button></div>`)}</div>`}
 // The latest completed move-in is the baseline for the current rental period.
@@ -418,7 +447,9 @@ function getKeysForProp(property){
  const standard=ROOMS.flatMap(room=>room.items.map(name=>itemKey(room.name,name)));
  return [...standard.filter(key=>keys.has(key)),...[...keys].filter(key=>!standard.includes(key)).sort((a,b)=>a.localeCompare(b))];
 }
-function recordHtml(rec,item){const src=rec.items.find(it=>it.key===item);if(!src)return '';return `<article class="record-card"><div class="record-head"><h3>${rec.type==='move-in'?'Move-in':'Move-out'}</h3><small>${fmtDate(rec.date)} ${rec.demo?'· Demo':''}</small><button type="button" class="delete-record-icon" data-a="delete-record" data-v="${escapeHtml(rec.id)}" data-k="${escapeHtml(item)}" aria-label="Delete this ${rec.type==='move-in'?'move-in':'move-out'} record for ${escapeHtml(parseKey(item).name)}" title="Delete record">${ico('trash',16)}</button></div><div class="record-preview">${src.photo?`<button type="button" class="record-photo-button" data-a="view-photo" data-v="${escapeHtml(rec.id)}" data-k="${escapeHtml(item)}" aria-label="View complete saved photo and zoom"><img src="${src.photo}" alt="Saved condition photograph"><span class="preview-caption">${ico('search',14)} View full photo · zoom</span></button>`:`<div class="no-photo-label">${ico('image',28)}<span>No photo attached</span><small>Condition recorded in writing</small></div>`}</div><div class="record-pairs"><div><span>Condition</span><p><strong>${escapeHtml(src.condition||'Not recorded')}</strong></p></div><div><span>Condition description</span><p>${src.description?escapeHtml(src.description):'No description recorded'}</p></div><div><span>Notes</span><p>${src.notes?escapeHtml(src.notes):'No notes recorded'}</p></div>${src.ack?`<div><span>Evidence</span><p>No visual evidence — explicitly acknowledged</p></div>`:''}</div>${src.videoUri?`<div class="record-video"><span>${ico('video',18)} Video saved in this web app</span><button type="button" class="outline-btn button-inline" data-a="play-video" data-v="${escapeHtml(src.videoUri)}">${ico('video',16)} Play saved video</button></div>`:''}</article>`}
+function recordHtml(rec,item){const src=rec.items.find(it=>it.key===item);if(!src)return '';return `<article class="record-card"><div class="record-head"><h3>${rec.type==='move-in'?'Move-in':'Move-out'}</h3><small>${fmtDate(rec.date)} ${rec.demo?'· Demo':''}</small><button type="button" class="delete-record-icon" data-a="delete-record" data-v="${escapeHtml(rec.id)}" data-k="${escapeHtml(item)}" aria-label="Delete this ${rec.type==='move-in'?'move-in':'move-out'} record for ${escapeHtml(parseKey(item).name)}" title="Delete record">${ico('trash',16)}</button></div>
+<div class="record-preview">${hasItemPhoto(src)?`<div class="record-photo-gallery">${itemPhotos(src).map((image,i)=>`<button type="button" class="record-photo-thumb" data-a="view-photo" data-v="${escapeHtml(rec.id)}" data-k="${escapeHtml(item)}" data-i="${i}" aria-label="View saved photo ${i+1} of ${itemPhotos(src).length}"><img src="${image}" alt="Saved condition photo ${i+1}"><span class="preview-caption">${ico('search',13)} Photo ${i+1}</span></button>`).join('')}</div>`:`<div class="no-photo-label">${ico('image',28)}<span>No photo attached</span><small>Condition recorded in writing</small></div>`}</div>
+<div class="record-pairs"><div><span>Condition</span><p><strong>${escapeHtml(src.condition||'Not recorded')}</strong></p></div><div><span>Condition description</span><p>${src.description?escapeHtml(src.description):'No description recorded'}</p></div><div><span>Notes</span><p>${src.notes?escapeHtml(src.notes):'No notes recorded'}</p></div>${src.ack?`<div><span>Evidence</span><p>No visual evidence — explicitly acknowledged</p></div>`:''}</div>${src.videoUri?`<div class="record-video"><span>${ico('video',18)} Video saved in this web app</span><button type="button" class="outline-btn button-inline" data-a="play-video" data-v="${escapeHtml(src.videoUri)}">${ico('video',16)} Play saved video</button></div>`:''}</article>`}
 function recordsProperties(){
  const properties=data.properties.map(property=>({property,records:savedRecordsForProperty(property.id),state:moveOutState(property.id)})).filter(entry=>entry.records.length>0);
  return `${header()}<div class="page">${navhead('Previous records','Select a property to browse its inspection history')}<div class="eyebrow">Inspection history</div><h2 class="flow-title">Choose a property</h2><p class="subhead">Only properties with completed inspections appear here. Properties with missing move-out records are marked below.</p>
@@ -479,6 +510,16 @@ const photoStage=document.getElementById('photo-stage');
 const photoFull=document.getElementById('photo-full');
 const photoZoomValue=document.getElementById('photo-zoom-value');
 const photoPointers=new Map();
+
+let activePhotoView=null;
+let photoReplacementIndex=null;
+function showPhotoEditActions(context){
+ const panel=document.getElementById('photo-edit-actions');
+ const canEdit=!!(context?.kind==='draft'&&data.draft?.id===context.draftId&&data.draft.selected.includes(context.key)&&itemPhotos(data.draft.details[context.key])[context.index]);
+ activePhotoView=canEdit?context:null;panel.hidden=!canEdit;
+ if(canEdit)photoDialog.classList.add('photo-dialog-editable');else photoDialog.classList.remove('photo-dialog-editable');
+}
+
 const photoState={scale:1,x:0,y:0,previousDistance:0,previousMid:null};
 function updatePhotoTransform(){
  const maxX=Math.max(0,(photoStage.clientWidth*(photoState.scale-1))/2);
@@ -490,17 +531,28 @@ function updatePhotoTransform(){
 }
 function zoomPhoto(scale){photoState.scale=Math.max(1,Math.min(5,scale));if(photoState.scale===1){photoState.x=0;photoState.y=0}updatePhotoTransform()}
 function closePhoto(){if(photoDialog.open)photoDialog.close()}
-function openPhoto(src,caption){
+function openPhoto(src,caption,context=null){
  if(!/^data:image\/(?:jpeg|png|webp);base64,/i.test(src||'')){toast('The saved photo could not be opened.');return}
  photoFull.src=src;
  document.getElementById('photo-caption').textContent=caption;
+ showPhotoEditActions(context);
  photoPointers.clear();photoState.previousDistance=0;photoState.previousMid=null;
  photoState.scale=1;photoState.x=0;photoState.y=0;
  if(!photoDialog.open)photoDialog.showModal();
  updatePhotoTransform();
 }
-photoDialog.addEventListener('click',e=>{const action=e.target.closest('[data-photo]')?.dataset.photo;if(action==='close')closePhoto();if(action==='in')zoomPhoto(photoState.scale+.5);if(action==='out')zoomPhoto(photoState.scale-.5);if(action==='reset')zoomPhoto(1)});
-photoDialog.addEventListener('close',()=>{photoFull.removeAttribute('src');photoPointers.clear()});
+photoDialog.addEventListener('click',e=>{const action=e.target.closest('[data-photo]')?.dataset.photo;if(action==='close')closePhoto();if(action==='in')zoomPhoto(photoState.scale+.5);if(action==='out')zoomPhoto(photoState.scale-.5);if(action==='reset')zoomPhoto(1);
+ if(action==='retake'){
+  const ctx=activePhotoView;
+  if(!ctx||data.draft?.id!==ctx.draftId||!itemPhotos(data.draft.details[ctx.key])[ctx.index])return;
+  data.selectedKey=ctx.key;photoReplacementIndex=ctx.index;closePhoto();void openCamera();
+ }
+ if(action==='remove'){
+  const ctx=activePhotoView;if(!ctx||data.draft?.id!==ctx.draftId)return;
+  if(removeItemPhoto(data.draft.details[ctx.key],ctx.index)){closePhoto();render();toast('Photo removed from this item.')}
+ }
+});
+photoDialog.addEventListener('close',()=>{photoFull.removeAttribute('src');photoPointers.clear();activePhotoView=null});
 photoStage.addEventListener('wheel',e=>{e.preventDefault();zoomPhoto(photoState.scale+(e.deltaY<0?.25:-.25))},{passive:false});
 const photoDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const photoMid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
@@ -576,18 +628,31 @@ function selectNextItem(){
  if(waiting.length){showRoomCompletion(currentRoom,waiting);return}
  data.openedRoom=currentRoom;nav('review');
 }
-function saveItem(){const d=detail();if(!d?.condition){toast('Choose Good, Damaged or Unsure before saving this item.');document.querySelector('input[name="condition"]')?.focus();return}d.timestamp=new Date().toISOString();if(d.photo||d.videoUri)d.ack=false;data.draft.details[data.selectedKey]=d;persist();toast('Item condition saved');if(data.returnReview){data.returnReview=false;data.openedRoom=parseKey(data.selectedKey).room;nav('review')}else selectNextItem()}
+function saveItem(){const d=detail();if(!d?.condition){toast('Choose Good, Damaged or Unsure before saving this item.');document.querySelector('input[name="condition"]')?.focus();return}d.timestamp=new Date().toISOString();if(hasItemPhoto(d)||d.videoUri)d.ack=false;data.draft.details[data.selectedKey]=d;persist();toast('Item condition saved');if(data.returnReview){data.returnReview=false;data.openedRoom=parseKey(data.selectedKey).room;nav('review')}else selectNextItem()}
 function editItem(key){data.selectedKey=key;data.returnReview=true;nav('condition')}
-function ack(key){if(!data.draft?.selected.includes(key))return;const d=data.draft.details[key];if(!d?.condition||d.photo||d.videoUri||d.ack)return;d.ack=true;if(!persist()){d.ack=false;return}toast('Missing evidence acknowledged for '+parseKey(key).room+' · '+parseKey(key).name);render()}
+function ack(key){if(!data.draft?.selected.includes(key))return;const d=data.draft.details[key];if(!d?.condition||hasItemPhoto(d)||d.videoUri||d.ack)return;d.ack=true;if(!persist()){d.ack=false;return}toast('Missing evidence acknowledged for '+parseKey(key).room+' · '+parseKey(key).name);render()}
 function finish(){const c=checkDraft();if(!c.canFinish){toast('Resolve outstanding items before finishing.');return}const dr=data.draft;const rec={id:id(),propertyId:dr.propertyId,type:dr.type,rentalPeriodId:dr.rentalPeriodId||(dr.type==='move-in'?'rental-'+id():null),baselineId:dr.baselineId||null,date:new Date().toISOString(),demo:false,items:dr.selected.map(k=>({key:k,...parseKey(k),...structuredClone(dr.details[k])}))};data.records.push(rec);data.drafts=data.drafts.filter(d=>d.id!==dr.id);data.draft=null;data.recordsProperty=rec.propertyId;data.recordsItem=rec.items[0].key;data.lastFinishedId=rec.id;data.selectedKey=null;if(!persist())toast('Storage could not be updated. Check available device storage.');nav('completed')}
-function stopCamera(){if(data.cameraStream){for(const track of data.cameraStream.getTracks())track.stop();data.cameraStream=null}video.srcObject=null;if(dlg.open)dlg.close()}
-async function openCamera(){data.photoError='';if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){data.photoError='Camera preview is not available on this device. Allow the Camera permission, update Android System WebView, or choose a gallery image.';render();return}try{if(!dlg.open)dlg.showModal();const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});if(!dlg.open){stream.getTracks().forEach(t=>t.stop());return}data.cameraStream=stream;video.srcObject=stream;try{await video.play()}catch{}document.getElementById('camera-hint').textContent='Position the item clearly in the frame.'}catch(err){stopCamera();const messages={NotAllowedError:'Camera permission was denied. Allow Camera permission in Android App settings or choose a gallery image.',NotFoundError:'No available camera was found on this device.',NotReadableError:'The camera is unavailable or being used by another application.',OverconstrainedError:'The requested camera configuration is unavailable.'};data.photoError=messages[err.name]||`Camera could not start (${err.name||'unknown error'}). Retry or continue without a photo.`;render()}}
+function stopCamera(){photoReplacementIndex=null;if(data.cameraStream){for(const track of data.cameraStream.getTracks())track.stop();data.cameraStream=null}video.srcObject=null;if(dlg.open)dlg.close()}
+async function openCamera(){data.photoError='';if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){data.photoError='Camera preview is unavailable. Allow camera access in Safari settings, or use Gallery separately.';render();return}try{if(!dlg.open)dlg.showModal();const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});if(!dlg.open){stream.getTracks().forEach(t=>t.stop());return}data.cameraStream=stream;video.srcObject=stream;try{await video.play()}catch{}document.getElementById('camera-hint').textContent='Position the item clearly in the frame.'}catch(err){stopCamera();const messages={NotAllowedError:'Camera permission was denied. Allow camera access in Safari settings, then retry.',NotFoundError:'No available camera was found on this device.',NotReadableError:'The camera is unavailable or being used by another application.',OverconstrainedError:'The requested camera configuration is unavailable.'};data.photoError=messages[err.name]||`Camera could not start (${err.name||'unknown error'}). Retry or continue without a photo.`;render()}}
 function resizePhoto(src,maxWidth=1300,quality=.72){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{try{const factor=Math.min(1,maxWidth/Math.max(img.naturalWidth,img.naturalHeight));const w=Math.max(1,Math.round(img.naturalWidth*factor));const h=Math.max(1,Math.round(img.naturalHeight*factor));const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);resolve(cv.toDataURL('image/jpeg',quality))}catch(e){reject(e)}};img.onerror=()=>reject(Error('Unable to read photo'));img.src=src})}
-function capture(){if(!data.cameraStream||video.readyState<2){document.getElementById('camera-hint').textContent='Camera is still starting. Try again.';return}try{const cv=document.createElement('canvas');const srcW=video.videoWidth,srcH=video.videoHeight;if(!srcW||!srcH)throw Error('Camera did not provide a frame');const scale=Math.min(1,1300/Math.max(srcW,srcH));cv.width=Math.round(srcW*scale);cv.height=Math.round(srcH*scale);cv.getContext('2d').drawImage(video,0,0,cv.width,cv.height);const d=detail();d.photo=cv.toDataURL('image/jpeg',.7);d.skipPhoto=false;d.ack=false;stopCamera();data.photoError='';persist();render();toast('Photo captured from camera')}catch(e){stopCamera();data.photoError='Photo capture failed. Please retry.';render()}}
-function pickGallery(){gallery.value='';gallery.click()}
+
+function capture(){
+ if(!data.cameraStream||video.readyState<2){document.getElementById('camera-hint').textContent='Camera is still starting. Try again.';return}
+ try{
+  const cv=document.createElement('canvas'),w=video.videoWidth,h=video.videoHeight;
+  if(!w||!h)throw Error('Camera did not provide a frame');
+  const scale=Math.min(1,1300/Math.max(w,h));cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);
+  cv.getContext('2d').drawImage(video,0,0,cv.width,cv.height);
+  const index=photoReplacementIndex;
+  const ok=updateItemPhotos(detail(),[cv.toDataURL('image/jpeg',.7)],index);
+  stopCamera();data.photoError=ok?'':'Photo could not be saved. Check available storage.';
+  render();if(ok)toast(index===null?'Photo added to this item':'Photo retaken');
+ }catch(err){stopCamera();data.photoError='Photo capture failed. Please retry.';render()}
+}
+function pickGallery(){photoReplacementIndex=null;gallery.value='';gallery.click()}
 // The Safari version records through iOS's native file-picker/camera flow.
 // Files are stored as Blobs in IndexedDB, NOT inside localStorage or as Base64.
-const photoCaptureInput=document.getElementById('pwa-photo-capture');
+
 const videoCaptureInput=document.getElementById('pwa-video-capture');
 const videoLibraryInput=document.getElementById('pwa-video-library');
 const videoDialog=document.getElementById('pwa-video-dialog');
@@ -597,10 +662,6 @@ let activeVideoObjectURL=null;
 let activeVideoId=null;
 let activeVideoEntry=null;
 let videoBusy=false;
-function pickPhotoCamera(){
- if(!data.draft||!data.selectedKey){toast('Select an inspection item first.');return}
- photoCaptureInput.value='';photoCaptureInput.click();
-}
 function launchNativeVideo(autoStart=false){
  if(!data.draft||!data.selectedKey){toast('Select an inspection item first.');return}
  stopCamera();
@@ -710,21 +771,23 @@ shutter.addEventListener('pointercancel',()=>{pressActive=false;clearTimeout(pre
 shutter.addEventListener('contextmenu',e=>e.preventDefault());
 shutter.addEventListener('click',e=>{e.preventDefault();if(e.detail===0)capture()});
 
-photoCaptureInput.addEventListener('change',async()=>{
- const file=photoCaptureInput.files?.[0];photoCaptureInput.value='';if(!file)return;
- if(!file.type.startsWith('image/')){toast('Please capture a photograph, not a video.');return}
- const dr=data.draft,key=data.selectedKey;if(!dr||!key)return;
- try {
-  const raw=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Image read failed'));reader.readAsDataURL(file)});
-  const resized=await resizePhoto(raw);
-  const chosen=dr.details[key]||(dr.details[key]={condition:'',description:'',notes:'',photo:null,ack:false,timestamp:null,skipPhoto:false});
-  const former=chosen.photo;chosen.photo=resized;chosen.ack=false;chosen.skipPhoto=false;
-  if(!persist()){chosen.photo=former;return}
-  if(data.draft?.id===dr.id && data.selectedKey===key)render();
-  toast('Photo saved to the inspection.');
- }catch(err){toast('Could not read this photo. Try a different image.')}
+
+gallery.addEventListener('change',async()=>{
+ const files=Array.from(gallery.files||[]);gallery.value='';
+ if(!files.length)return;
+ if(files.some(f=>!f.type.startsWith('image/'))){data.photoError='Select photographs only.';render();return}
+ const dr=data.draft,key=data.selectedKey;if(!dr||!key||!dr.selected.includes(key))return;
+ try{
+  const photos=await Promise.all(files.map(async file=>{
+   const raw=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Unable to read gallery image'));r.readAsDataURL(file)});
+   return resizePhoto(raw);
+  }));
+  if(data.draft?.id!==dr.id||!dr.selected.includes(key)){toast('The inspection has changed. Photos were not attached.');return}
+  const item=dr.details[key]||(dr.details[key]={condition:'',description:'',notes:'',photo:null,ack:false,timestamp:null,skipPhoto:false});
+  if(!updateItemPhotos(item,photos)){data.photoError='Photos could not be saved. Check device storage.';render();return}
+  data.photoError='';render();toast(photos.length===1?'Photo added from gallery':photos.length+' photos added from gallery');
+ }catch(err){data.photoError='Could not read or process the selected photos.';render()}
 });
-gallery.addEventListener('change',async()=>{const file=gallery.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){data.photoError='Selected file is not an image.';render();return}try{const raw=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=()=>reject(Error('Unable to read gallery image'));fr.readAsDataURL(file)});const d=detail();d.photo=await resizePhoto(raw);d.skipPhoto=false;d.ack=false;data.photoError='';persist();render();toast('Photo added from gallery')}catch(err){data.photoError='Could not read or process the selected photo.';render()}});
 dlg.addEventListener('click',e=>{const btn=e.target.closest('[data-camera]');if(!btn)return;if(btn.dataset.camera==='close')stopCamera();if(btn.dataset.camera==='record-video')launchNativeVideo()});
 dlg.addEventListener('close',()=>{if(data.cameraStream){for(const track of data.cameraStream.getTracks())track.stop();data.cameraStream=null}video.srcObject=null});
 app.addEventListener('submit',e=>{
@@ -763,8 +826,8 @@ case 'toggle-property-menu':data.propertyMenuOpen=!data.propertyMenuOpen;if(!dat
 case 'toggle-delete-property-mode':data.deletePropertyMode=!data.deletePropertyMode;render();break;
 case 'delete-property':requestPropertyDeletion(v);break;
 case 'select-property':if(!propertyById(v))break;data.propertyId=v;data.propertyMenuOpen=false;data.deletePropertyMode=false;persist();render();document.getElementById('main-property')?.focus();break;
-case 'view-photo':{const rec=data.records.find(r=>r.id===v);const photo=rec?.items.find(i=>i.key===button.dataset.k)?.photo;if(photo)openPhoto(photo,`${propName(rec.propertyId)} · ${parseKey(button.dataset.k).name} · ${fmtDate(rec.date)}`);break}
-case 'view-draft-photo':{const d=detail();if(d?.photo)openPhoto(d.photo,`${parseKey(data.selectedKey).name} · current inspection`);break}
+case 'view-photo':{const rec=data.records.find(r=>r.id===v),item=rec?.items.find(i=>i.key===button.dataset.k),index=Number(button.dataset.i||0),photo=itemPhotos(item)[index];if(photo)openPhoto(photo,`${propName(rec.propertyId)} · ${parseKey(button.dataset.k).name} · Photo ${index+1} of ${itemPhotos(item).length} · ${fmtDate(rec.date)}`);break}
+case 'view-draft-photo':{const d=detail(),index=Number(button.dataset.i||0),photo=itemPhotos(d)[index];if(photo)openPhoto(photo,`${parseKey(data.selectedKey).name} · Photo ${index+1} of ${itemPhotos(d).length}`,{kind:'draft',draftId:data.draft.id,key:data.selectedKey,index});break}
 case 'set-type':selectInspectionType(v);break;
 case 'new':beginNewInspection();break;
 case 'moveout-linked':beginLinkedMoveOut(v);break;
@@ -793,14 +856,14 @@ case 'custom-open':data.customFormRoom=v;render();setTimeout(()=>document.getEle
 case 'custom-cancel':data.customFormRoom=null;render();break;
 case 'custom-add':{const name=document.getElementById('custom-name')?.value.trim();if(!name){toast('Enter a name for the custom item.');return}if(allItems(data.openedRoom).some(x=>x.toLowerCase()===name.toLowerCase())){toast('That item already exists in this room.');return}const category=document.getElementById('custom-category')?.value||'';const notes=document.getElementById('custom-notes')?.value||'';const key=itemKey(data.openedRoom,name);data.draft.custom.push({room:data.openedRoom,name,category,notes});data.draft.selected.push(key);data.draft.details[key]={condition:'',notes,photo:null,ack:false,timestamp:null,skipPhoto:false};data.customFormRoom=null;persist();render();toast('Custom item added');break}
 case 'rooms-next':if(!data.draft.selected.length){toast('Select at least one item first.');return}data.selectedKey=data.draft.selected.find(k=>!data.draft.details[k]?.condition)||data.draft.selected[0];data.returnReview=false;nav('condition');break;
-case 'camera':pickPhotoCamera();break;
+case 'camera':photoReplacementIndex=null;await openCamera();break;
 case 'gallery':pickGallery();break;
  case 'record-video':launchNativeVideo();break;
 case 'import-video':chooseExistingVideo();break;
  case 'play-video':playSavedVideo(v);break;
  case 'unlink-video':if(detail()){const former=detail().videoUri;detail().videoUri=null;if(persist()){render();void cleanUnusedVideo(former);toast('Video unlinked and removed from this web app.')}else detail().videoUri=former}break;
 case 'skip-photo':data.photoError='';detail().skipPhoto=true;persist();render();break;
-case 'remove-photo':detail().photo=null;detail().ack=false;persist();render();break;
+case 'remove-photo':if(removeItemPhoto(detail(),0)){render();toast('Photo removed.')}break;
 case 'save-item':saveItem();break;
 case 'inspect-toggle-picker':data.itemPickerOpen=!data.itemPickerOpen;render();break;
 case 'inspect-select-item':if(data.draft?.selected.includes(v)){data.selectedKey=v;data.openedRoom=parseKey(v).room;data.returnReview=false;nav('condition')}break;

@@ -4,7 +4,7 @@ const path=require('node:path');
 const code=fs.readFileSync(path.join(__dirname,'app/src/main/assets/app.js'),'utf8');
 const outputs=[];
 const elements={};
-function el(id){if(!elements[id])elements[id]={id,innerHTML:'',textContent:'',value:'',open:false,classList:{add(){},remove(){}},handlers:{},addEventListener(type,handler){this.handlers[type]=handler},focus(){},setAttribute(name,value){this[name]=value},showModal(){this.open=true},close(){this.open=false},getContext(){return {drawImage(){}}},toDataURL(){return 'data:image/jpeg;base64,ZmFrZQ=='},play:async()=>{}};return elements[id]}
+function el(id){if(!elements[id])elements[id]={id,innerHTML:'',textContent:'',value:'',open:false,classList:{add(){},remove(){}},handlers:{},addEventListener(type,handler){this.handlers[type]=handler},focus(){},style:{},clientWidth:390,clientHeight:600,setAttribute(name,value){this[name]=value},showModal(){this.open=true},close(){this.open=false},getContext(){return {drawImage(){}}},toDataURL(){return 'data:image/jpeg;base64,ZmFrZQ=='},play:async()=>{}};return elements[id]}
 const storage=new Map();
 const doc={getElementById:el,createElement:(tag)=>el('created-'+tag),querySelector:()=>el('query'),addEventListener(){}};
 const ctx={document:doc,window:{isSecureContext:true,scrollTo(){},addEventListener(){},navigator:null},navigator:{},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},crypto:require('node:crypto').webcrypto,structuredClone,Date,Math,JSON,String,console,clearTimeout,setTimeout,confirm:()=>true};
@@ -277,10 +277,10 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261130-media-only-zoom-v1/);
- assert.match(html,/app\.js\?v=mp-20261130-media-only-zoom-v1/);
- assert.match(sw,/moveproof-ios-shell-2026-11-30-v24-media-only-zoom/);
- assert.match(sw,/styles\.css\?v=mp-20261130-media-only-zoom-v1/);
+ assert.match(html,/styles\.css\?v=mp-20261130-multiple-photos-v1/);
+ assert.match(html,/app\.js\?v=mp-20261130-multiple-photos-v1/);
+ assert.match(sw,/moveproof-ios-shell-2026-11-30-v25-multiple-photos/);
+ assert.match(sw,/styles\.css\?v=mp-20261130-multiple-photos-v1/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
@@ -1138,13 +1138,13 @@ test('iPhone app blocks page zoom while photo and video viewing stay unrestricte
  const css=fs.readFileSync(path.join(__dirname,'docs/styles.css'),'utf8');
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
- assert.match(html,/src="zoom-controls\.js\?v=mp-20261130-media-only-zoom-v1"/);
+ assert.match(html,/src="zoom-controls\.js\?v=mp-20261130-multiple-photos-v1"/);
  assert.doesNotMatch(html,/user-scalable=no|maximum-scale=1/);
  assert.match(css,/\.app-frame\{touch-action:pan-x pan-y\}/);
  assert.match(css,/#photo-dialog,#pwa-video-dialog\{touch-action:auto\}/);
  assert.match(css,/#photo-dialog \.photo-stage\{touch-action:none\}/);
  assert.match(css,/font-size:max\(16px,1em\)/);
- assert.match(sw,/zoom-controls\.js\?v=mp-20261130-media-only-zoom-v1/);
+ assert.match(sw,/zoom-controls\.js\?v=mp-20261130-multiple-photos-v1/);
  const listeners={};
  let photoOpen=false,videoOpen=false;
  const fakeDoc={
@@ -1173,6 +1173,103 @@ test('iPhone app blocks page zoom while photo and video viewing stay unrestricte
  assert.match(app,/function zoomPhoto\(/);
  assert.match(app,/photoStage\.addEventListener\('pointermove'/);
  assert.match(app,/photoStage\.addEventListener\('dblclick'/);
+});
+
+test('Multiple photos add, replace and remove independently while preserving legacy primary',()=>{
+ const previous={draft:run('data.draft'),key:run('data.selectedKey'),page:run('data.page')};
+ const images=[
+  'data:image/jpeg;base64,YWJj',
+  'data:image/jpeg;base64,ZGVm',
+  'data:image/jpeg;base64,Z2hp',
+  'data:image/jpeg;base64,amts'
+ ];
+ try{
+  ctx.testPhotos=images;
+  run("data.draft={id:'multi-photo-fixture',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wardrobe','Kitchen::Wall'],custom:[],details:{'Bedroom::Wardrobe':{condition:'Damaged',ack:true,photo:null},'Kitchen::Wall':{condition:'Good',ack:false,photo:null}}};data.selectedKey='Bedroom::Wardrobe';nav('condition')");
+  assert.equal(run("updateItemPhotos(detail(),testPhotos.slice(0,3))"),true);
+  assert.equal(run("itemPhotos(detail()).length"),3);
+  assert.equal(run('detail().photo'),images[0]);
+  assert.equal(run('detail().additionalPhotos[0]'),images[1]);
+  assert.equal(run('detail().additionalPhotos[1]'),images[2]);
+  assert.equal(run('detail().ack'),false);
+  assert.equal(run('checkDraft().missing.length'),1);
+  assert.equal((el('app').innerHTML.match(/data-a="view-draft-photo"/g)||[]).length,3);
+  assert.equal(run("updateItemPhotos(detail(),[testPhotos[3]],1)"),true);
+  assert.equal(run('detail().photo'),images[0]);
+  assert.equal(run('detail().additionalPhotos[0]'),images[3]);
+  assert.equal(run('detail().additionalPhotos[1]'),images[2]);
+  assert.equal(run('itemPhotos(data.draft.details["Kitchen::Wall"]).length'),0);
+  assert.equal(run('removeItemPhoto(detail(),0)'),true);
+  assert.equal(run('detail().photo'),images[3]);
+  assert.equal(run('itemPhotos(detail()).length'),2);
+  assert.equal(run('removeItemPhoto(detail(),1)'),true);
+  assert.equal(run('itemPhotos(detail()).length'),1);
+  assert.equal(run('removeItemPhoto(detail(),0)'),true);
+  assert.equal(run('itemPhotos(detail()).length'),0);
+  assert.equal(run('checkDraft().missing.includes("Bedroom::Wardrobe")'),true);
+  assert.equal(run('removeItemPhoto(detail(),0)'),false);
+ }finally{
+  ctx.photoPrior=previous;
+  run("data.draft=photoPrior.draft;data.selectedKey=photoPrior.key;data.page=photoPrior.page;persist();render()");
+  delete ctx.photoPrior;delete ctx.testPhotos;
+ }
+});
+test('Legacy single-photo records and new multi-photo records remain viewable',()=>{
+ const photoA='data:image/jpeg;base64,YWJj',photoB='data:image/jpeg;base64,ZGVm';
+ ctx.photoRecord={id:'record-photos',type:'move-in',date:'2026-11-28T12:00:00Z',items:[{key:'Bedroom::Wardrobe',room:'Bedroom',name:'Wardrobe',condition:'Good',photo:photoA,additionalPhotos:[photoB]}]};
+ try{
+  const rendered=run("recordHtml(photoRecord,'Bedroom::Wardrobe')");
+  assert.match(rendered,/data-a="view-photo"/);
+  assert.match(rendered,/data-i="0"/);
+  assert.match(rendered,/data-i="1"/);
+  assert.match(rendered,/Photo 2/);
+  const legacy=run("itemPhotos({photo:'data:image/jpeg;base64,YWJj'})");
+  assert.equal(legacy.length,1);
+ }finally{delete ctx.photoRecord}
+});
+test('Full photo viewer displays retake/remove only for an active draft',()=>{
+ const old={draft:run('data.draft'),selected:run('data.selectedKey')};
+ try{
+  ctx.testViewerPhoto='data:image/jpeg;base64,YWJj';
+  run("data.draft={id:'viewer-photos',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wardrobe'],custom:[],details:{'Bedroom::Wardrobe':{condition:'Good',ack:false,photo:testViewerPhoto}}};data.selectedKey='Bedroom::Wardrobe'");
+  run("openPhoto(testViewerPhoto,'Photo 1',{kind:'draft',draftId:'viewer-photos',key:'Bedroom::Wardrobe',index:0})");
+  assert.equal(el('photo-dialog').open,true);
+  assert.equal(el('photo-edit-actions').hidden,false);
+  run("closePhoto();openPhoto(testViewerPhoto,'History photo')");
+  assert.equal(el('photo-edit-actions').hidden,true);
+ }finally{
+  run("closePhoto()");
+  ctx.viewerPrior=old;
+  run("data.draft=viewerPrior.draft;data.selectedKey=viewerPrior.selected;render()");
+  delete ctx.viewerPrior;delete ctx.testViewerPhoto;
+ }
+});
+test('Camera button uses camera preview without invoking gallery file chooser on either platform',()=>{
+ for(const p of ['app/src/main/assets/app.js','docs/app.js']){
+  const js=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.match(js,/case 'camera':photoReplacementIndex=null;await openCamera\(\);break;/);
+  assert.match(js,/function openCamera\(\)/);
+  assert.match(js,/function updateItemPhotos\(/);
+  assert.match(js,/function removeItemPhoto\(/);
+  assert.match(js,/gallery\.addEventListener\('change',async\(\)=>\{/);
+  assert.match(js,/Promise\.all\(files\.map\(async file=>/);
+  assert.doesNotMatch(js,/case 'camera':pickPhotoCamera\(\)/);
+  assert.match(js,/videoUri/);
+ }
+ const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
+ assert.doesNotMatch(html,/id="pwa-photo-capture"/);
+ for(const file of ['docs/index.html','app/src/main/assets/index.html']){
+  const source=fs.readFileSync(path.join(__dirname,file),'utf8');
+  assert.match(source,/id="gallery-input" accept="image\/\*" multiple/);
+  assert.match(source,/data-photo="retake"/);
+  assert.match(source,/data-photo="remove"/);
+  assert.match(source,/id="pwa-video-player"|id="photo-dialog"/);
+ }
+ for(const p of ['app/src/main/assets/styles.css','docs/styles.css']){
+  const css=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.match(css,/\.photo-edit-actions\[hidden\]\{display:none\}/);
+  assert.match(css,/\.photo-gallery-thumb/);
+ }
 });
 (async()=>{
   try {
