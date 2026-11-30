@@ -839,7 +839,7 @@ app.addEventListener('submit',e=>{
 app.addEventListener('click',async(e)=>{
  // A second tap on the selected condition clears it. Leave the room/item checkboxes unchanged.
  const tappedCondition=e.target.closest('input[type="radio"][data-field="condition"]');
- if(tappedCondition&&data.page==='condition'){
+ if(tappedCondition?.dataset?.field==='condition'&&data.page==='condition'){
   const d=detail();
   if(d?.condition===tappedCondition.value){
    e.preventDefault();
