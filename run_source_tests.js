@@ -126,6 +126,44 @@ test('Property deletion requires confirmation and remains deleted after persiste
  assert.doesNotMatch(storage.get('moveproof-qatar-prototype-v1'),/Updated Villa Name/);
  delete ctx.propertyTestId;
 });
+test('The final property can be deleted and the dashboard shows an empty state',()=>{
+ const snapshot={properties:run('data.properties'),propertyId:run('data.propertyId'),recordsProperty:run('data.recordsProperty'),drafts:run('data.drafts'),draft:run('data.draft'),records:run('data.records')};
+ try{
+  run("data.properties=[{id:'only-property',name:'Only Apartment',type:'Apartment',building:'10',street:'20',zone:'30'}];data.propertyId='only-property';data.recordsProperty='only-property';data.drafts=[];data.draft=null;data.records=[];data.propertyMenuOpen=true;data.deletePropertyMode=true;persist();nav('dashboard')");
+  run("requestPropertyDeletion('only-property')");
+  assert.equal(el('confirm-dialog').open,true);
+  el('confirm-accept').handlers.click();
+  assert.equal(run('data.properties.length'),0);
+  assert.equal(run('data.propertyId'),null);
+  assert.equal(run('data.recordsProperty'),null);
+  assert.match(el('app').innerHTML,/No available apartments/);
+  run("data.propertyMenuOpen=true;render()");
+  assert.match(el('app').innerHTML,/Add an apartment or villa to get started/);
+  assert.match(el('app').innerHTML,/data-a="add-property"/);
+  assert.doesNotMatch(el('app').innerHTML,/data-a="toggle-delete-property-mode"/);
+  const storedEmpty=JSON.parse(storage.get('moveproof-qatar-prototype-v1'));
+  assert.equal(storedEmpty.properties.length,0);
+  assert.equal(storedEmpty.propertyId,null);
+  run("data.type='move-in';startNew()");
+  assert.equal(run('data.draft'),null);
+  assert.equal(run('data.page'),'dashboard');
+  // Adding a new apartment recovers the normal property workflow.
+  run("data.properties.push({id:'new-after-empty',name:'New Apartment',type:'Apartment',building:'1',street:'2',zone:'3'});data.propertyId='new-after-empty';persist();render()");
+  assert.match(el('app').innerHTML,/New Apartment/);
+ }finally{
+  ctx.propertyRestore=snapshot;
+  run("data.properties=propertyRestore.properties;data.propertyId=propertyRestore.propertyId;data.recordsProperty=propertyRestore.recordsProperty;data.drafts=propertyRestore.drafts;data.draft=propertyRestore.draft;data.records=propertyRestore.records;data.deletePropertyMode=false;data.propertyMenuOpen=false;persist();nav('dashboard')");
+  delete ctx.propertyRestore;
+ }
+});
+test('An intentionally empty saved property list does not trigger default sample apartments',()=>{
+ const android=fs.readFileSync(path.join(__dirname,'app/src/main/assets/app.js'),'utf8');
+ const ios=fs.readFileSync(path.join(__dirname,'docs/app.js'),'utf8');
+ for(const js of [android,ios]){
+  assert.match(js,/Array\.isArray\(stored\?\.properties\)\?stored\.properties\.filter/);
+  assert.doesNotMatch(js,/stored\.properties\.some\(p=>p&&p\.id\)\?stored\.properties/);
+ }
+});
 test('Property with saved inspection evidence cannot be deleted',()=>{
  run("data.records.push({id:'property-evidence-guard',propertyId:'west-bay',type:'move-in',items:[{key:'Bedroom::Door',condition:'Good'}]});");
  run("requestPropertyDeletion('west-bay')");
