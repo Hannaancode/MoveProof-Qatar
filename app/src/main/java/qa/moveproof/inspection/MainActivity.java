@@ -2,6 +2,8 @@ package qa.moveproof.inspection;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
+import java.util.LinkedHashSet;
 import android.database.Cursor;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
@@ -104,9 +106,12 @@ public class MainActivity extends Activity {
                 if (pendingFileResult != null) pendingFileResult.onReceiveValue(null);
                 pendingFileResult = filePathCallback;
                 try {
-                    Intent intent = params.createIntent();
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    startActivityForResult(intent, REQUEST_GALLERY);
+                    intent.setType("image/*");
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivityForResult(Intent.createChooser(intent, "Select inspection photos"), REQUEST_GALLERY);
                 } catch (Exception ex) {
                     if (pendingFileResult != null) pendingFileResult.onReceiveValue(null);
                     pendingFileResult = null;
@@ -260,10 +265,26 @@ public class MainActivity extends Activity {
             finishVideoCapture(resultCode, result);
             return;
         }
-        if (requestCode == REQUEST_GALLERY && pendingFileResult != null) {
-            Uri[] uris = resultCode == RESULT_OK ? WebChromeClient.FileChooserParams.parseResult(resultCode, result) : null;
-            pendingFileResult.onReceiveValue(uris);
+        if (requestCode == REQUEST_GALLERY) {
+            ValueCallback<Uri[]> callback = pendingFileResult;
             pendingFileResult = null;
+            if (callback == null) return;
+            if (resultCode != RESULT_OK || result == null) {
+                callback.onReceiveValue(null);
+                return;
+            }
+            // Gallery providers may return one URI or a ClipData collection.
+            LinkedHashSet<Uri> selected = new LinkedHashSet<>();
+            ClipData clips = result.getClipData();
+            if (clips != null) {
+                for (int i = 0; i < clips.getItemCount(); i++) {
+                    Uri uri = clips.getItemAt(i).getUri();
+                    if (uri != null && "content".equals(uri.getScheme())) selected.add(uri);
+                }
+            }
+            Uri single = result.getData();
+            if (single != null && "content".equals(single.getScheme())) selected.add(single);
+            callback.onReceiveValue(selected.isEmpty() ? null : selected.toArray(new Uri[0]));
         }
     }
 
