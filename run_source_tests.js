@@ -1193,6 +1193,7 @@ test('Multiple photos add, replace and remove independently while preserving leg
   assert.equal(run('detail().additionalPhotos[1]'),images[2]);
   assert.equal(run('detail().ack'),false);
   assert.equal(run('checkDraft().missing.length'),1);
+  run('render()');
   assert.equal((el('app').innerHTML.match(/data-a="view-draft-photo"/g)||[]).length,3);
   assert.equal(run("updateItemPhotos(detail(),[testPhotos[3]],1)"),true);
   assert.equal(run('detail().photo'),images[0]);

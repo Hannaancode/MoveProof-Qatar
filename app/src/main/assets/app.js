@@ -515,7 +515,7 @@ function showPhotoEditActions(context){
  const panel=document.getElementById('photo-edit-actions');
  const canEdit=!!(context?.kind==='draft'&&data.draft?.id===context.draftId&&data.draft.selected.includes(context.key)&&itemPhotos(data.draft.details[context.key])[context.index]);
  activePhotoView=canEdit?context:null;panel.hidden=!canEdit;
- photoDialog.classList.toggle('photo-dialog-editable',canEdit);
+ if(canEdit)photoDialog.classList.add('photo-dialog-editable');else photoDialog.classList.remove('photo-dialog-editable');
 }
 
 const photoState={scale:1,x:0,y:0,previousDistance:0,previousMid:null};
