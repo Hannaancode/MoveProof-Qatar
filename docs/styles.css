@@ -385,3 +385,14 @@ body{background:#FFFFFF;color:var(--ink)}
 .missing-evidence-entry strong{display:block;font-size:13px}.missing-evidence-entry small{display:block;color:var(--secondary);font-size:11px;margin-top:4px}
 .missing-evidence-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .missing-evidence-actions .outline-btn{min-height:44px;flex:1 1 130px}
+
+/* Allow ordinary one-finger scrolling, but not viewport pinch/double-tap zoom.
+   The photo and video dialogs live outside .app-frame, so their zoom remains available. */
+.app-frame{touch-action:pan-x pan-y}
+#photo-dialog,#pwa-video-dialog{touch-action:auto}
+#photo-dialog .photo-stage{touch-action:none}
+/* iOS Safari focus zooms inputs below 16px; preserve a readable font instead. */
+@supports (-webkit-touch-callout:none){
+  .app-frame input:not([type="checkbox"]):not([type="radio"]),
+  .app-frame select,.app-frame textarea{font-size:max(16px,1em)}
+}

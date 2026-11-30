@@ -277,10 +277,10 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261130-completed-full-history-v1/);
- assert.match(html,/app\.js\?v=mp-20261130-completed-full-history-v1/);
- assert.match(sw,/moveproof-ios-shell-2026-11-30-v23-completed-full-history/);
- assert.match(sw,/styles\.css\?v=mp-20261130-completed-full-history-v1/);
+ assert.match(html,/styles\.css\?v=mp-20261130-media-only-zoom-v1/);
+ assert.match(html,/app\.js\?v=mp-20261130-media-only-zoom-v1/);
+ assert.match(sw,/moveproof-ios-shell-2026-11-30-v24-media-only-zoom/);
+ assert.match(sw,/styles\.css\?v=mp-20261130-media-only-zoom-v1/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
@@ -1131,6 +1131,48 @@ test('Both Android and iPhone completed action routes to whole property history'
   assert.match(js,/case 'view-completed-record':openCompletedInspectionHistory\(\);break/);
   assert.doesNotMatch(js,/case 'view-completed-record':\{[^}]*nav\('record-detail'\)/);
  }
+});
+
+test('iPhone app blocks page zoom while photo and video viewing stay unrestricted',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'docs/zoom-controls.js'),'utf8');
+ const css=fs.readFileSync(path.join(__dirname,'docs/styles.css'),'utf8');
+ const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
+ const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
+ assert.match(html,/src="zoom-controls\.js\?v=mp-20261130-media-only-zoom-v1"/);
+ assert.doesNotMatch(html,/user-scalable=no|maximum-scale=1/);
+ assert.match(css,/\.app-frame\{touch-action:pan-x pan-y\}/);
+ assert.match(css,/#photo-dialog,#pwa-video-dialog\{touch-action:auto\}/);
+ assert.match(css,/#photo-dialog \.photo-stage\{touch-action:none\}/);
+ assert.match(css,/font-size:max\(16px,1em\)/);
+ assert.match(sw,/zoom-controls\.js\?v=mp-20261130-media-only-zoom-v1/);
+ const listeners={};
+ let photoOpen=false,videoOpen=false;
+ const fakeDoc={
+  getElementById(id){
+   if(id==='photo-dialog')return {open:photoOpen};
+   if(id==='pwa-video-dialog')return {open:videoOpen};
+   return null;
+  },
+  addEventListener(type,fn,opts){listeners[type]={fn,opts}}
+ };
+ vm.runInNewContext(source,{document:fakeDoc});
+ assert.equal(listeners.gesturestart.opts.passive,false);
+ assert.equal(listeners.gesturechange.opts.passive,false);
+ const event=()=>({cancelable:true,prevented:false,preventDefault(){this.prevented=true}});
+ let e=event();listeners.gesturestart.fn(e);assert.equal(e.prevented,true);
+ e=event();listeners.gesturechange.fn(e);assert.equal(e.prevented,true);
+ photoOpen=true;
+ e=event();listeners.gesturestart.fn(e);assert.equal(e.prevented,false);
+ e=event();listeners.gesturechange.fn(e);assert.equal(e.prevented,false);
+ photoOpen=false;videoOpen=true;
+ e=event();listeners.gesturestart.fn(e);assert.equal(e.prevented,false);
+ e=event();listeners.gesturechange.fn(e);assert.equal(e.prevented,false);
+ videoOpen=false;
+ e=event();listeners.gesturestart.fn(e);assert.equal(e.prevented,true);
+ const app=fs.readFileSync(path.join(__dirname,'docs/app.js'),'utf8');
+ assert.match(app,/function zoomPhoto\(/);
+ assert.match(app,/photoStage\.addEventListener\('pointermove'/);
+ assert.match(app,/photoStage\.addEventListener\('dblclick'/);
 });
 (async()=>{
   try {
