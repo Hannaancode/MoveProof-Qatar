@@ -1294,7 +1294,7 @@ test('Gallery file input is attached to visible Gallery control on both platform
 (async()=>{
 
   try{
-    const original={draft:run('data.draft'),key:run('data.selectedKey'),page:run('data.page')};
+    const original={draft:run('data.draft'),drafts:run('data.drafts'),key:run('data.selectedKey'),page:run('data.page')};
     ctx.Image=class{
       constructor(){this.naturalWidth=900;this.naturalHeight=600}
       set src(v){this.srcValue=v;if(this.onload)this.onload()}
@@ -1302,7 +1302,7 @@ test('Gallery file input is attached to visible Gallery control on both platform
     ctx.FileReader=class{
       readAsDataURL(file){this.result=file.payload||'data:image/jpeg;base64,YWJj';if(this.onload)this.onload()}
     };
-    run("data.draft={id:'gallery-e2e',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wardrobe','Kitchen::Wall'],custom:[],details:{'Bedroom::Wardrobe':{condition:'Good',photo:'data:image/jpeg;base64,Y2FtZXJh',additionalPhotos:[],ack:false},'Kitchen::Wall':{condition:'Good',photo:null,ack:false}}};data.selectedKey='Bedroom::Wardrobe';nav('condition')");
+    run("data.draft={id:'gallery-e2e',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wardrobe','Kitchen::Wall'],custom:[],details:{'Bedroom::Wardrobe':{condition:'Good',photo:'data:image/jpeg;base64,Y2FtZXJh',additionalPhotos:[],ack:false},'Kitchen::Wall':{condition:'Good',photo:null,ack:false}}};data.selectedKey='Bedroom::Wardrobe';data.drafts=[data.draft];nav('condition')");
     ctx.galleryTestInput={id:'gallery-input',value:'three photos',files:[
       {name:'first.jpg',type:'image/jpeg',size:123,payload:'data:image/jpeg;base64,YWJj'},
       {name:'second.jpg',type:'image/jpeg',size:234,payload:'data:image/jpeg;base64,ZGVm'},
@@ -1326,7 +1326,7 @@ test('Gallery file input is attached to visible Gallery control on both platform
     assert.equal(run("itemPhotos(data.draft.details['Kitchen::Wall']).length"),1);
     outputs.push({test:'Gallery after camera + repeated gallery + first gallery + partial failure',status:'PASS'});
     ctx.galleryOldState=original;
-    run('data.draft=galleryOldState.draft;data.selectedKey=galleryOldState.key;data.page=galleryOldState.page;render()');
+    run('data.draft=galleryOldState.draft;data.drafts=galleryOldState.drafts;data.selectedKey=galleryOldState.key;data.page=galleryOldState.page;render()');
     delete ctx.galleryOldState;delete ctx.galleryTestInput;delete ctx.FileReader;delete ctx.Image;
   }catch(error){
     outputs.push({test:'Gallery after camera + repeated gallery + first gallery + partial failure',status:'FAIL',error:String(error)});
