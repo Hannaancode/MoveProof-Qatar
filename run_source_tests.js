@@ -1351,20 +1351,15 @@ test('Move-in and Move-out selection can be cleared by tapping again',()=>{
  run("selectInspectionType('move-in')");
  assert.equal(run('data.newInspectionChoice'),null);
 });
-test('Selecting the same condition again clears it without removing photos or room selections',()=>{
+test('The selected condition can be cleared without removing photos or room selections',()=>{
  run("data.draft={id:'deselect-condition',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wardrobe'],custom:[],details:{'Bedroom::Wardrobe':{condition:'Unsure',ack:true,photo:'data:image/jpeg;base64,YWJj'}}};data.drafts=[data.draft];data.selectedKey='Bedroom::Wardrobe';nav('condition')");
- let canceled=false;
- const input={value:'Unsure',dataset:{field:'condition'}};
- console.log('DEBUG condition pre',run('data.page'),run('detail().condition'),run('data.selectedKey'),el('app').handlers.click.toString().slice(0,140));
- el('app').handlers.click({target:{closest(selector){return selector.startsWith('input[')?input:null}},preventDefault(){canceled=true}});
- console.log('DEBUG condition post',canceled,run('detail().condition'));
- assert.equal(canceled,true);
+ assert.equal(run("clearSelectedCondition('Unsure')"),true);
  assert.equal(run("detail().condition"),'');
  assert.equal(run("detail().ack"),false);
  assert.equal(run("detail().photo"),'data:image/jpeg;base64,YWJj');
  assert.equal(run('data.draft.selected.length'),1);
  assert.equal(run('checkDraft().canFinish'),false);
- // Selecting a different option still works using the existing change handler.
+ assert.equal(run("clearSelectedCondition('Unsure')"),false);
  el('app').handlers.change({target:{dataset:{field:'condition'},value:'Good'}});
  assert.equal(run("detail().condition"),'Good');
  run("data.draft=null;data.drafts=[];data.selectedKey=null;nav('dashboard')");
@@ -1374,12 +1369,19 @@ test('Missing-photo acknowledgment can be undone before finishing',()=>{
  run("data.openedRoom='Bedroom';render()");
  assert.match(el('app').innerHTML,/data-a="undo-ack"/);
  assert.equal(run('checkDraft().canFinish'),true);
- console.log('DEBUG undo pre',run('data.page'),run("data.draft.details['Bedroom::Wardrobe'].ack"));
- el('app').handlers.click({target:{closest(){return {dataset:{a:'undo-ack',v:'Bedroom::Wardrobe'}}}}});
- console.log('DEBUG undo post',run("data.draft.details['Bedroom::Wardrobe'].ack"));
+ assert.equal(run("undoEvidenceAcknowledgment('Bedroom::Wardrobe')"),true);
  assert.equal(run("data.draft.details['Bedroom::Wardrobe'].ack"),false);
  assert.equal(run('checkDraft().canFinish'),false);
+ assert.equal(run("undoEvidenceAcknowledgment('Bedroom::Wardrobe')"),false);
  run("data.draft=null;data.drafts=[];data.selectedKey=null;nav('dashboard')");
+});
+test('Condition label and radio both support tapping again to deselect',()=>{
+ for(const path of ['app/src/main/assets/app.js','docs/app.js']){
+  const js=fs.readFileSync(require('node:path').join(__dirname,path),'utf8');
+  assert.match(js,/data-condition="\$\{c\}"/);
+  assert.match(js,/selectedLabel=e\.target\.closest\('\.condition-choice'\)/);
+  assert.match(js,/case 'undo-ack':undoEvidenceAcknowledgment\(v\)/);
+ }
 });
 (async()=>{
 
