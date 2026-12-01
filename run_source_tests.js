@@ -1360,7 +1360,7 @@ test('The selected condition can be cleared without removing photos or room sele
  assert.equal(run('data.draft.selected.length'),1);
  assert.equal(run('checkDraft().canFinish'),false);
  assert.equal(run("clearSelectedCondition('Unsure')"),false);
- el('app').handlers.change({target:{dataset:{field:'condition'},value:'Good'}});
+ assert.equal(run("setItemCondition('Good')"),true);
  assert.equal(run("detail().condition"),'Good');
  run("data.draft=null;data.drafts=[];data.selectedKey=null;nav('dashboard')");
 });
