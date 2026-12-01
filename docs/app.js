@@ -385,7 +385,7 @@ function condition(){if(!data.draft){nav('dashboard');return ''}if(!data.draft.s
 ${data.itemPickerOpen?`<section class="inspect-item-picker" id="inspect-item-picker" aria-label="Choose item to inspect"><div class="inspect-item-picker-heading">Select an item to inspect</div>
 ${data.draft.selected.map(key=>{const info=parseKey(key),d=data.draft.details[key];return `<button type="button" class="inspect-item-option ${key===data.selectedKey?'is-current':''}" data-a="inspect-select-item" data-v="${escapeHtml(key)}" ${key===data.selectedKey?'aria-current="true"':''}><span class="grow"><strong>${escapeHtml(info.name)}</strong><small>${escapeHtml(info.room)}</small></span><span class="inspect-item-state">${d?.condition?'Recorded':'Not recorded'}</span>${ico('chevron',16)}</button>`}).join('')}</section>`:''}
 ${stepper(3)}<div class="eyebrow">Step 03 · Capture condition</div><h2 style="font-size:20px;margin:7px 0 3px;letter-spacing:-.6px">What is the item's condition?</h2><p class="subhead">Choose an option, add photos or notes, and save.</p>${moveInReference(data.draft,k)}
-<section class="section-card"><h3>Condition <span style="color:var(--wine)">*</span></h3><div class="condition-grid">${['Good','Damaged','Unsure'].map(c=>`<label class="condition-choice ${d.condition===c?'selected':''}"><input type="radio" name="condition" value="${c}" ${d.condition===c?'checked':''} data-field="condition"><span>${c}</span></label>`).join('')}</div><label class="field-label condition-description-label" for="condition-description">Describe the condition (optional)</label><textarea class="textarea" id="condition-description" data-field="description" placeholder="e.g. Wardrobe door is loose and has two scratches">${escapeHtml(d.description||'')}</textarea><p class="small-meta">You can record the condition in writing even without a photograph.</p></section>
+<section class="section-card"><h3>Condition <span style="color:var(--wine)">*</span></h3><div class="condition-grid">${['Good','Damaged','Unsure'].map(c=>`<label class="condition-choice ${d.condition===c?'selected':''}" data-condition="${c}"><input type="radio" name="condition" value="${c}" ${d.condition===c?'checked':''} data-field="condition"><span>${c}</span></label>`).join('')}</div><label class="field-label condition-description-label" for="condition-description">Describe the condition (optional)</label><textarea class="textarea" id="condition-description" data-field="description" placeholder="e.g. Wardrobe door is loose and has two scratches">${escapeHtml(d.description||'')}</textarea><p class="small-meta">You can record the condition in writing even without a photograph.</p></section>
 <section class="section-card"><h3 style="display:flex;justify-content:space-between;align-items:center">Photograph <span class="pill">Optional</span></h3>
 <div class="photo-drop">${hasItemPhoto(d)?`<div class="photo-gallery-grid">${itemPhotos(d).map((image,i)=>`<button type="button" class="photo-gallery-thumb" data-a="view-draft-photo" data-i="${i}" aria-label="View photo ${i+1} of ${itemPhotos(d).length}"><img src="${image}" alt="Photo ${i+1} of ${escapeHtml(name)}"><span class="preview-caption">${ico('search',13)} Photo ${i+1}</span></button>`).join('')}</div>`:`<span class="photo-icon">${ico('image',28)}</span><strong style="font-size:12px;color:#818b96">No photo selected</strong><span class="photo-hint">A visual record can help at move-out</span>`}</div><div class="photo-buttons"><button type="button" class="outline-btn" data-a="camera">${ico('camera',17)} ${hasItemPhoto(d)?'Add photo':'Take photo'}</button><label class="outline-btn gallery-picker" aria-label="Add photos from Gallery">${ico('image',17)} Gallery<input type="file" id="gallery-input" class="gallery-file-input" accept="image/*,.heic,.heif" multiple aria-label="Choose photographs from device"></label></div>
 <p class="capture-helper">Take photos with the iPhone camera. Record video using the iPhone camera app.</p><div class="video-evidence">${d.videoUri?`<span class="video-saved">${ico('check',15)} Video saved in this web app</span><button type="button" class="outline-btn button-inline" data-a="play-video" data-v="${escapeHtml(d.videoUri)}">${ico('video',15)} Play video</button><button type="button" class="outline-btn button-inline" data-a="unlink-video">Unlink</button>`:`<span class="small-meta">Videos are stored offline in this web app until deleted. Save an extra copy to Photos if needed.</span><button type="button" class="outline-btn button-inline" data-a="record-video">${ico('video',15)} Record video</button><button type="button" class="outline-btn button-inline" data-a="import-video">${ico('folder',15)} Choose video</button>`}</div>
@@ -838,17 +838,23 @@ app.addEventListener('submit',e=>{
  if(!persist()){data.properties=previousProperties;data.propertyId=previousId;return}
  data.showPropertyForm=false;data.editingPropertyId=null;data.propertyMenuOpen=false;render();toast(old?'Property updated':'Property added and selected');
 });
+function clearSelectedCondition(value){
+ const d=detail();
+ if(!d||!value||d.condition!==value)return false;
+ d.condition='';d.ack=false;persist();render();return true;
+}
+function undoEvidenceAcknowledgment(key){
+ const d=data.draft?.details?.[key];
+ if(!d?.ack||hasItemPhoto(d)||d.videoUri)return false;
+ d.ack=false;persist();render();toast('Acknowledgment removed. Add evidence or acknowledge again before finishing.');return true;
+}
 app.addEventListener('click',async(e)=>{
- // A second tap on the selected condition clears it. Leave the room/item checkboxes unchanged.
+ // Labels and their radio inputs both allow a second tap to clear the condition.
+ const selectedLabel=e.target.closest('.condition-choice');
  const tappedCondition=e.target.closest('input[type="radio"][data-field="condition"]');
- if(tappedCondition?.dataset?.field==='condition'&&data.page==='condition'){
-  const d=detail();
-  if(d?.condition===tappedCondition.value){
-   e.preventDefault();
-   d.condition='';d.ack=false;
-   persist();render();
-   return;
-  }
+ const value=tappedCondition?.value||selectedLabel?.dataset?.condition;
+ if(data.page==='condition'&&value&&detail()?.condition===value){
+  e.preventDefault();clearSelectedCondition(value);return;
  }
  const button=e.target.closest('[data-a]');if(!button)return;const action=button.dataset.a,v=button.dataset.v;
 switch(action){
@@ -906,7 +912,7 @@ case 'inspect-select-item':if(data.draft?.selected.includes(v)){data.selectedKey
 case 'edit-item':editItem(v);break;
 case 'toggle-review-room':data.openedRoom=data.openedRoom===v?'':v;render();break;
 case 'ack':ack(v);break;
-case 'undo-ack':{const d=data.draft?.details?.[v];if(d?.ack&&!hasItemPhoto(d)&&!d.videoUri){d.ack=false;persist();render();toast('Acknowledgment removed. Add evidence or acknowledge again before finishing.')}break}
+case 'undo-ack':undoEvidenceAcknowledgment(v);break;
 case 'save-draft':if(data.draft){data.draft.updatedAt=new Date().toISOString();data.draft=null;data.selectedKey=null;persist()}nav('drafts');toast('Draft saved locally');break;
 case 'finish':finish();break;
 
