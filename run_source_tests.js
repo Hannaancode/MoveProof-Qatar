@@ -1355,7 +1355,9 @@ test('Selecting the same condition again clears it without removing photos or ro
  run("data.draft={id:'deselect-condition',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wardrobe'],custom:[],details:{'Bedroom::Wardrobe':{condition:'Unsure',ack:true,photo:'data:image/jpeg;base64,YWJj'}}};data.drafts=[data.draft];data.selectedKey='Bedroom::Wardrobe';nav('condition')");
  let canceled=false;
  const input={value:'Unsure',dataset:{field:'condition'}};
+ console.log('DEBUG condition pre',run('data.page'),run('detail().condition'),run('data.selectedKey'),el('app').handlers.click.toString().slice(0,140));
  el('app').handlers.click({target:{closest(selector){return selector.startsWith('input[')?input:null}},preventDefault(){canceled=true}});
+ console.log('DEBUG condition post',canceled,run('detail().condition'));
  assert.equal(canceled,true);
  assert.equal(run("detail().condition"),'');
  assert.equal(run("detail().ack"),false);
@@ -1372,7 +1374,9 @@ test('Missing-photo acknowledgment can be undone before finishing',()=>{
  run("data.openedRoom='Bedroom';render()");
  assert.match(el('app').innerHTML,/data-a="undo-ack"/);
  assert.equal(run('checkDraft().canFinish'),true);
+ console.log('DEBUG undo pre',run('data.page'),run("data.draft.details['Bedroom::Wardrobe'].ack"));
  el('app').handlers.click({target:{closest(){return {dataset:{a:'undo-ack',v:'Bedroom::Wardrobe'}}}}});
+ console.log('DEBUG undo post',run("data.draft.details['Bedroom::Wardrobe'].ack"));
  assert.equal(run("data.draft.details['Bedroom::Wardrobe'].ack"),false);
  assert.equal(run('checkDraft().canFinish'),false);
  run("data.draft=null;data.drafts=[];data.selectedKey=null;nav('dashboard')");
