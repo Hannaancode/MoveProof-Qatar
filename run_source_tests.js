@@ -316,8 +316,8 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
  assert.match(html,/styles\.css\?v=mp-20261130-gallery-repair-v1/);
- assert.match(html,/app\.js\?v=mp-20261130-empty-property-v1/);
- assert.match(sw,/moveproof-ios-shell-2026-11-30-v28-empty-property/);
+ assert.match(html,/app\.js\?v=mp-20261201-category-help-v1/);
+ assert.match(sw,/moveproof-ios-shell-2026-12-01-v29-category-help/);
  assert.match(sw,/styles\.css\?v=mp-20261130-gallery-repair-v1/);
  assert.match(init,/updateViaCache:'none'/);
 });
@@ -1315,6 +1315,14 @@ test('Camera button uses camera preview without invoking gallery file chooser on
  }
 });
 
+test('Custom item category descriptions keep stable saved values on Android and iPhone',()=>{
+ for(const p of ['app/src/main/assets/app.js','docs/app.js']){
+  const js=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.match(js,/<option value="Furniture">Furniture \(Movable items\)<\/option>/);
+  assert.match(js,/<option value="Fixture">Fixture \(Items attached to property\)<\/option>/);
+  assert.match(js,/<option value="Other">Other<\/option>/);
+ }
+});
 test('Gallery file input is attached to visible Gallery control on both platforms',()=>{
  for(const p of ['app/src/main/assets/app.js','docs/app.js']){
   const js=fs.readFileSync(path.join(__dirname,p),'utf8');
