@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/publish-professor-apk.yml'
+      - 'run_source_tests.js'
   workflow_dispatch:
 
 permissions:
