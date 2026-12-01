@@ -741,6 +741,12 @@ app.addEventListener('submit',e=>{
  if(!persist()){data.properties=previousProperties;data.propertyId=previousId;return}
  data.showPropertyForm=false;data.editingPropertyId=null;data.propertyMenuOpen=false;render();toast(old?'Property updated':'Property added and selected');
 });
+function setItemCondition(value){
+ const d=detail();
+ if(!d||!['Good','Damaged','Unsure'].includes(value))return false;
+ if(d.condition!==value){d.condition=value;d.ack=false;persist()}
+ render();return true;
+}
 function clearSelectedCondition(value){
  const d=detail();
  if(!d||!value||d.condition!==value)return false;
@@ -823,7 +829,7 @@ app.addEventListener('change',e=>{const t=e.target;if(t.id==='gallery-input'){ph
 case 'property':data.propertyId=t.value;persist();render();break;
 case 'room-type':setRoomFormType(t.value);break;
 case 'item-check':{const key=t.value;if(t.checked&&!data.draft.selected.includes(key))data.draft.selected.push(key);else if(!t.checked)data.draft.selected=data.draft.selected.filter(k=>k!==key);persist();render();break}
-case 'condition':{const d=detail();if(d&&d.condition!==t.value){d.condition=t.value;d.ack=false;persist()}render();break}
+case 'condition':setItemCondition(t.value);break;
 
 }});
 app.addEventListener('input',e=>{
