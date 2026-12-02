@@ -402,6 +402,10 @@ body{background:#FFFFFF;color:var(--ink)}
 
 /* Reflow text-sized controls instead of clipping labels at enlarged text/zoom. */
 .page{container-type:inline-size}
+.form-grid .input,.form-grid .select{min-height:44px}
+.choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.choice{min-width:0;overflow-wrap:anywhere}
+.history-property>.grow>*{max-width:100%;overflow-wrap:anywhere}
 .action-btn,.secondary-btn,.outline-btn{
   min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center;
 }
@@ -424,6 +428,14 @@ body{background:#FFFFFF;color:var(--ink)}
 .property-modal{max-height:100%}
 .property-form-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
 @container (max-width:18rem){
+  .choice-grid{grid-template-columns:minmax(0,1fr)}
+  .history-property{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .history-property>.grow{grid-column:1 / -1;grid-row:2;width:auto}
+  .history-property>.icon:last-child{grid-column:2;grid-row:1}
+  .history-item{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .history-item>span:first-child{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere}
+  .history-item>small{grid-column:1;grid-row:2;max-width:100%;text-align:left;overflow-wrap:anywhere}
+  .history-item>.icon:last-child{grid-column:2;grid-row:1 / span 2}
   .action-btn,.secondary-btn,.outline-btn{flex-wrap:wrap}
   .hero-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
   .hero-dropdown-trigger .hero-heading{grid-column:1 / -1;grid-row:2}
