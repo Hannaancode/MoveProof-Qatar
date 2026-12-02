@@ -5,10 +5,13 @@ on:
     paths:
       - .github/workflows/accessibility-evidence.yml
       - accessibility/run-audit.mjs
+      - accessibility/test-reflow.mjs
       - docs/styles.css
       - docs/app.js
       - app/src/main/assets/styles.css
       - app/src/main/assets/app.js
+      - docs/index.html
+      - docs/sw.js
 permissions:
   contents: read
 jobs:
@@ -28,6 +31,8 @@ jobs:
           python3 -m http.server 8765 --directory docs >/tmp/moveproof-audit-server.log 2>&1 &
           sleep 2
           node accessibility/run-audit.mjs
+      - name: Verify Android and iPhone text reflow
+        run: node accessibility/test-reflow.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
