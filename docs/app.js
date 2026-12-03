@@ -944,6 +944,52 @@ app.addEventListener('input',e=>{
   return;
  }
  if(!data.draft)return;if(e.target.dataset.field==='notes'){detail().notes=e.target.value;persist()}if(e.target.dataset.field==='description'){detail().description=e.target.value;persist()}});
+
+// Mobile navigation: only a rightward swipe that starts at the LEFT screen edge.
+// Keep the ordinary Back buttons, right-edge gestures and photo zoom unchanged.
+function leftEdgeBackDestination(){
+ if(data.page==='dashboard')return null;
+ if(data.showPropertyForm||['camera-dialog','photo-dialog','confirm-dialog','room-complete-dialog','pwa-video-dialog'].some(id=>document.getElementById(id)?.open))return null;
+ const destinations={
+  'learn-more':'dashboard','drafts':'dashboard','moveout-select':'dashboard',
+  'rooms':'dashboard','condition':data.returnReview?'review':'rooms',
+  'review':'condition','record-properties':'dashboard',
+  'record-items':'record-properties','record-detail':'record-items','completed':'dashboard'
+ };
+ return destinations[data.page]||null;
+}
+function moveProofLeftEdgeBack(){
+ const target=leftEdgeBackDestination();
+ if(!target)return false;
+ nav(target);
+ return true;
+}
+let leftEdgeSwipeStart=null;
+document.addEventListener('touchstart',event=>{
+ leftEdgeSwipeStart=null;
+ if(!event.touches||event.touches.length!==1||!leftEdgeBackDestination())return;
+ const touch=event.touches[0];
+ if(touch.clientX<0||touch.clientX>24)return;
+ // Do not hijack controls, text editing, or dialogs.
+ if(event.target?.closest?.('button, a, input, textarea, select, [contenteditable="true"]'))return;
+ leftEdgeSwipeStart={x:touch.clientX,y:touch.clientY,time:Date.now()};
+ // Best effort to stop Safari from navigating away before our swipe completes.
+ if(event.cancelable)event.preventDefault();
+},{passive:false});
+document.addEventListener('touchmove',event=>{
+ if(!leftEdgeSwipeStart)return;
+ if(!event.touches||event.touches.length!==1){leftEdgeSwipeStart=null;return}
+ const touch=event.touches[0],dx=touch.clientX-leftEdgeSwipeStart.x,dy=touch.clientY-leftEdgeSwipeStart.y;
+ if(Math.abs(dy)>42&&Math.abs(dy)>Math.abs(dx)*1.25)leftEdgeSwipeStart=null;
+},{passive:true});
+document.addEventListener('touchend',event=>{
+ const start=leftEdgeSwipeStart;leftEdgeSwipeStart=null;
+ if(!start||!event.changedTouches||event.changedTouches.length!==1)return;
+ const touch=event.changedTouches[0],dx=touch.clientX-start.x,dy=touch.clientY-start.y;
+ if(dx>=65&&Math.abs(dy)<=Math.min(75,dx*.55)&&Date.now()-start.time<=1000)moveProofLeftEdgeBack();
+},{passive:true});
+document.addEventListener('touchcancel',()=>{leftEdgeSwipeStart=null},{passive:true});
+
 window.addEventListener('beforeunload',stopCamera);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&data.showPropertyForm){closePropertyForm()}});
 // Clean up old fictional sample entries stored by the earlier Android app.
