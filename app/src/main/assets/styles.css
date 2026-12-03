@@ -54,7 +54,9 @@
 .history-count{font-size:0.6875rem;font-weight:700;color:var(--wine)}
 .history-property>.icon:last-child{color:var(--secondary)}
 .recent-inspection-entry .grow{flex:1;min-width:0}
-.recent-inspection-date{flex:none;max-width:98px;text-align:right;font-size:0.75rem;font-weight:650;color:var(--wine);white-space:normal}
+.recent-inspection-meta{display:flex;flex:none;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px;min-width:95px}
+.recent-inspection-date{max-width:98px;text-align:right;font-size:0.75rem;font-weight:650;color:var(--wine);white-space:normal}
+.recent-inspection-latest{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:4px 10px;background:#166534;color:#fff;font-size:0.6875rem;font-weight:750;line-height:1.2;white-space:nowrap}
 .inspection-record-room{margin-top:22px}
 .inspection-room-heading{font-size:1rem;margin:0 0 12px;color:var(--ink)}
 .inspection-item-heading{font-size:0.8125rem;font-weight:700;color:var(--wine);margin:16px 0 8px}
