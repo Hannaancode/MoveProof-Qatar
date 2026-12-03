@@ -1,7 +1,7 @@
 /* Cache app code and icons, never users' inspection data or recorded videos. */
 'use strict';
-const CACHE='moveproof-ios-shell-2026-12-03-v37-recent-inspections';
-const SHELL=['./','./index.html','./styles.css?v=mp-20261203-recent-inspections-v37','./app.js?v=mp-20261203-recent-inspections-v37','./pwa-media.js','./zoom-controls.js?v=mp-20261201-accessibility-v30','./pwa-init.js?v=mp-20261203-fresh-root-v35','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-180.png'];
+const CACHE='moveproof-ios-shell-2026-12-03-v38-latest-badge';
+const SHELL=['./','./index.html','./styles.css?v=mp-20261203-latest-badge-v38','./app.js?v=mp-20261203-latest-badge-v38','./pwa-media.js','./zoom-controls.js?v=mp-20261201-accessibility-v30','./pwa-init.js?v=mp-20261203-fresh-root-v35','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-180.png'];
 self.addEventListener('install',event=>{
   // Reload the app shell from the server, not from an older Safari HTTP cache.
   const fresh=SHELL.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'}));
