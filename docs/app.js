@@ -57,7 +57,94 @@ const data={properties:Array.isArray(stored?.properties)?stored.properties.filte
 const app=document.getElementById('app');const dlg=document.getElementById('camera-dialog');const video=document.getElementById('camera-video');
 function persist(){try{if(data.draft)data.draft.updatedAt=new Date().toISOString();localStorage.setItem(STORE,JSON.stringify({properties:data.properties,records:data.records,drafts:data.drafts,activeDraftId:data.draft?.id||null,propertyId:data.propertyId,type:data.type}));return true}catch(err){toast('Storage limit reached. Photos may not survive a refresh; try fewer or smaller pictures.');return false}}
 function toast(message){const t=document.getElementById('toast');t.textContent=message;t.classList.add('show');clearTimeout(data.toastTimer);data.toastTimer=setTimeout(()=>t.classList.remove('show'),4000)}
-function nav(page){if(page==='dashboard'&&data.draft)persist();if(page!=='dashboard'){data.propertyMenuOpen=false;data.deletePropertyMode=false}if(page!=='record-items')data.recordsDeleteOpen=false;if(page!=='moveout-select')data.moveoutIndependentOpen=false;if(page!=='dashboard'){data.newInspectionOpen=false;data.newInspectionChoice=null}stopCamera();data.itemPickerOpen=false;data.page=page;data.flashInspectHeader=page==='condition';data.photoError='';render();window.scrollTo(0,0)}
+// Safari owns its edge-back gesture. Give each user-initiated screen transition
+// a genuine same-document history entry, rather than trying to cancel Safari's swipe.
+const moveProofBrowserRoutes=[];
+let moveProofBrowserIndex=-1;
+let moveProofRestoringHistory=false;
+function moveProofRouteSnapshot(){
+ return {page:data.page,draftId:data.draft?.id||null,selectedKey:data.selectedKey,
+  returnReview:data.returnReview,openedRoom:data.openedRoom,
+  recordsProperty:data.recordsProperty,recordsRoom:data.recordsRoom,
+  recordsItem:data.recordsItem,lastFinishedId:data.lastFinishedId};
+}
+function moveProofBrowserState(index,route){
+ return {__moveProofRoute:true,index,route};
+}
+function moveProofRecordBrowserRoute(){
+ if(moveProofRestoringHistory||moveProofBrowserIndex<0)return;
+ const history=window.history;
+ if(typeof history?.pushState!=='function')return;
+ const route=moveProofRouteSnapshot();
+ const next=moveProofBrowserIndex+1;
+ try{
+  // Called synchronously from the screen's user action. WebKit can skip
+  // script-created entries that lack user activation during a native swipe.
+  history.pushState(moveProofBrowserState(next,route),'');
+  moveProofBrowserRoutes.splice(next);
+  moveProofBrowserRoutes.push(route);
+  moveProofBrowserIndex=next;
+ }catch(err){console.warn('MoveProof browser navigation history unavailable',err)}
+}
+function moveProofNavigatePreviously(page){
+ if(moveProofBrowserIndex<=0||typeof window.history?.go!=='function')return false;
+ // A back control should traverse actual browser history, not add another entry.
+ let index=-1;
+ if(page==='dashboard'){
+  for(let i=moveProofBrowserIndex-1;i>=0;i--){
+   if(moveProofBrowserRoutes[i]?.page==='dashboard'){index=i;break}
+  }
+ }else if(moveProofBrowserRoutes[moveProofBrowserIndex-1]?.page===page){
+  index=moveProofBrowserIndex-1;
+ }
+ if(index<0)return false;
+ window.history.go(index-moveProofBrowserIndex);
+ return true;
+}
+function moveProofInitBrowserHistory(){
+ const history=window.history;
+ if(typeof history?.replaceState!=='function'||typeof history?.pushState!=='function')return;
+ const route=moveProofRouteSnapshot();
+ try{
+  history.replaceState(moveProofBrowserState(0,route),'');
+  moveProofBrowserRoutes.splice(0,moveProofBrowserRoutes.length,route);
+  moveProofBrowserIndex=0;
+ }catch(err){console.warn('MoveProof browser navigation setup unavailable',err);return}
+ window.addEventListener('popstate',event=>{
+  const state=event.state;
+  if(!state?.__moveProofRoute||!state.route)return;
+  const route=state.route;
+  moveProofRestoringHistory=true;
+  try{
+   if(route.draftId){
+    const matchingDraft=data.drafts.find(d=>d.id===route.draftId);
+    if(matchingDraft)data.draft=matchingDraft;
+   }
+   data.selectedKey=route.selectedKey||null;
+   data.returnReview=!!route.returnReview;
+   data.openedRoom=route.openedRoom||'';
+   data.recordsProperty=route.recordsProperty||null;
+   data.recordsRoom=route.recordsRoom||'';
+   data.recordsItem=route.recordsItem||'';
+   data.lastFinishedId=route.lastFinishedId||null;
+   const needsDraft=['rooms','condition','review'].includes(route.page);
+   nav(needsDraft&&!data.draft?'dashboard':route.page);
+   moveProofBrowserIndex=state.index;
+   moveProofBrowserRoutes[state.index]=route;
+  }finally{moveProofRestoringHistory=false}
+ });
+}
+function nav(page){
+ const previousPage=data.page;
+ if(page==='dashboard'&&data.draft)persist();
+ if(page!=='dashboard'){data.propertyMenuOpen=false;data.deletePropertyMode=false}
+ if(page!=='record-items')data.recordsDeleteOpen=false;
+ if(page!=='moveout-select')data.moveoutIndependentOpen=false;
+ if(page!=='dashboard'){data.newInspectionOpen=false;data.newInspectionChoice=null}
+ stopCamera();data.itemPickerOpen=false;data.page=page;
+ data.flashInspectHeader=page==='condition';data.photoError='';render();window.scrollTo(0,0);
+ if(page!==previousPage)moveProofRecordBrowserRoute();
+}
 function header(){return `<header class="topbar"><div class="brand"><div class="brandmark">${ico('home',22)}</div><div class="brandname">MoveProof <span style="font-weight:500">Qatar</span></div></div></header>`}
 function navhead(title,sub,back='dashboard',flash=false,picker=false){return `<div class="nav-header"><button type="button" class="back-icon" data-a="nav" data-v="${back}" aria-label="Back to previous screen">${ico('arrow',20)}</button><${picker?'button':'div'} ${picker?'type="button" data-a="inspect-toggle-picker" aria-controls="inspect-item-picker" aria-expanded="'+data.itemPickerOpen+'"':''} class="nav-copy${flash?' inspect-context-flash':''}${picker?' inspect-context-trigger':''}"><h1 class="nav-title">${escapeHtml(title)}</h1>${sub?`<div class="nav-sub">${escapeHtml(sub)}</div>`:''}${picker?ico(data.itemPickerOpen?'up':'down',17):''}</${picker?'button':'div'}><button type="button" class="home-icon" data-a="nav" data-v="dashboard" aria-label="Go directly to main menu" title="Main menu">${ico('home',20)}</button></div>`}
 function stepper(active){const names=['Type','Rooms & Items','Inspect','Review'];return `<div class="stepper" aria-label="Inspection progress">${names.map((n,i)=>`<div class="step ${active===i+1?'active':active>i+1?'done':''}" ${active===i+1?'aria-current="step"':''}><div class="num">${active>i+1?ico('check',15):i+1}</div><span>${n}</span></div>`).join('')}</div>`}
@@ -864,7 +951,7 @@ app.addEventListener('click',async(e)=>{
  }
  const button=e.target.closest('[data-a]');if(!button)return;const action=button.dataset.a,v=button.dataset.v;
 switch(action){
-case 'nav':nav(v);break;
+case 'nav':if(!moveProofNavigatePreviously(v))nav(v);break;
 case 'toggle-property':if(data.showPropertyForm)closePropertyForm();else openPropertyForm();break;
 case 'add-property':openPropertyForm();break;
 case 'edit-property':openPropertyForm(v);break;
@@ -945,8 +1032,9 @@ app.addEventListener('input',e=>{
  }
  if(!data.draft)return;if(e.target.dataset.field==='notes'){detail().notes=e.target.value;persist()}if(e.target.dataset.field==='description'){detail().description=e.target.value;persist()}});
 
-// Mobile navigation: only a rightward swipe that starts at the LEFT screen edge.
-// Keep the ordinary Back buttons, right-edge gestures and photo zoom unchanged.
+// Safari/browser edge gestures are handled by the browser History API.
+// Do not cancel touchstart: Safari may take the gesture before a page receives touchend.
+// Keep the existing navigation destination mapping for ordinary in-app Back controls.
 function leftEdgeBackDestination(){
  if(data.page==='dashboard')return null;
  if(data.showPropertyForm||['camera-dialog','photo-dialog','confirm-dialog','room-complete-dialog','pwa-video-dialog'].some(id=>document.getElementById(id)?.open))return null;
@@ -961,34 +1049,9 @@ function leftEdgeBackDestination(){
 function moveProofLeftEdgeBack(){
  const target=leftEdgeBackDestination();
  if(!target)return false;
- nav(target);
+ if(!moveProofNavigatePreviously(target))nav(target);
  return true;
 }
-let leftEdgeSwipeStart=null;
-document.addEventListener('touchstart',event=>{
- leftEdgeSwipeStart=null;
- if(!event.touches||event.touches.length!==1||!leftEdgeBackDestination())return;
- const touch=event.touches[0];
- if(touch.clientX<0||touch.clientX>24)return;
- // Do not hijack controls, text editing, or dialogs.
- if(event.target?.closest?.('button, a, input, textarea, select, [contenteditable="true"]'))return;
- leftEdgeSwipeStart={x:touch.clientX,y:touch.clientY,time:Date.now()};
- // Best effort to stop Safari from navigating away before our swipe completes.
- if(event.cancelable)event.preventDefault();
-},{passive:false});
-document.addEventListener('touchmove',event=>{
- if(!leftEdgeSwipeStart)return;
- if(!event.touches||event.touches.length!==1){leftEdgeSwipeStart=null;return}
- const touch=event.touches[0],dx=touch.clientX-leftEdgeSwipeStart.x,dy=touch.clientY-leftEdgeSwipeStart.y;
- if(Math.abs(dy)>42&&Math.abs(dy)>Math.abs(dx)*1.25)leftEdgeSwipeStart=null;
-},{passive:true});
-document.addEventListener('touchend',event=>{
- const start=leftEdgeSwipeStart;leftEdgeSwipeStart=null;
- if(!start||!event.changedTouches||event.changedTouches.length!==1)return;
- const touch=event.changedTouches[0],dx=touch.clientX-start.x,dy=touch.clientY-start.y;
- if(dx>=65&&Math.abs(dy)<=Math.min(75,dx*.55)&&Date.now()-start.time<=1000)moveProofLeftEdgeBack();
-},{passive:true});
-document.addEventListener('touchcancel',()=>{leftEdgeSwipeStart=null},{passive:true});
 
 window.addEventListener('beforeunload',stopCamera);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&data.showPropertyForm){closePropertyForm()}});
@@ -996,3 +1059,4 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&data.showPropertyFo
 // This runs once on upgrade and saves the corrected history without resetting other data.
 if ((Array.isArray(stored?.records) && stored.records.length !== data.records.length) || (stored?.draft && !Array.isArray(stored?.drafts))) persist();
 render();
+moveProofInitBrowserHistory();
