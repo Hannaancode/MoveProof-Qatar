@@ -476,7 +476,7 @@ function lastInspectionRecordPage(){
  <div class="eyebrow">${escapeHtml(propName(rec.propertyId))}</div>
  <h2 class="flow-title">${rec.type==='move-in'?'Move-in':'Move-out'} inspection</h2>
  <p class="subhead">Saved ${escapeHtml(fmtDate(rec.date))} · ${items.length} recorded item${items.length===1?'':'s'}</p>
- ${rooms.map(room=>`<section class="inspection-record-room"><h3 class="inspection-room-heading">${escapeHtml(room)}</h3>${items.filter(item=>parseKey(item.key).room===room).map(item=>`<h4 class="inspection-item-heading">${escapeHtml(parseKey(item.key).name)}</h4>${recordHtml(rec,item.key)}`).join('')}</section>`).join('')}
+ ${rooms.map(room=>{const roomItems=items.filter(item=>parseKey(item.key).room===room);const roomInfo=ROOMS.find(entry=>entry.name===room);return `<details class="room-card history-room inspection-record-room"><summary class="room-head inspection-record-room-toggle"><span class="room-icon">${ico(roomInfo?.icon||'folder',19)}</span><strong>${escapeHtml(room)}</strong><small>${roomItems.length} recorded item${roomItems.length===1?'':'s'}</small><span class="inspection-record-chevron">${ico('down',17)}</span></summary><div class="inspection-record-room-body">${roomItems.map(item=>`<h4 class="inspection-item-heading">${escapeHtml(parseKey(item.key).name)}</h4>${recordHtml(rec,item.key)}`).join('')}</div></details>`}).join('')}
  <button type="button" class="outline-btn full" style="margin-top:18px" data-a="nav" data-v="last-inspections">${ico('arrow',17)} Back to saved inspections</button>
  <button type="button" class="outline-btn full" style="margin-top:10px" data-a="last-to-previous-records">${ico('folder',17)} View in Previous Records</button></div>`;
 }
