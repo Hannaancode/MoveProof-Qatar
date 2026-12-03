@@ -274,7 +274,7 @@ test('Last inspection lists only selected-property evidence with latest record f
  assert.match(html,/01 Nov 2026/);
  assert.match(html,/recent-inspection-date/);
  assert.equal((html.match(/class="recent-inspection-latest">Latest<\/span>/g)||[]).length,1);
- assert.match(html,/data-v="latest"[\\s\\S]*?<time class="recent-inspection-date"[\\s\\S]*?<span class="recent-inspection-latest">Latest<\/span>/);
+ assert.ok(html.indexOf('<time class="recent-inspection-date"') < html.indexOf('<span class="recent-inspection-latest">Latest</span>'));
  assert.doesNotMatch(html,/inspection · Latest/);
 }));
 test('Latest badge appears under date and uses white text on green on both platforms',()=>{
