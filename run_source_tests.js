@@ -255,6 +255,80 @@ function withHistory(records, fn){
 const makeRecord=(id,propertyId,items,type='move-in')=>({id,propertyId,type,date:'2026-11-01T12:00:00Z',demo:false,items});
 const makeItem=(key,condition='Good')=>({key,condition,photo:null,description:'Test condition'});
 
+test('Last inspection lists only selected-property evidence with latest record first',()=>withHistory([
+ {...makeRecord('old', 'al-sadd',[makeItem('Bedroom::Door')]),date:'2026-11-01T12:00:00Z'},
+ {...makeRecord('foreign','west-bay',[makeItem('Kitchen::Wall')]),date:'2026-12-03T23:00:00Z'},
+ {...makeRecord('latest','al-sadd',[makeItem('Bedroom::Wardrobe'),makeItem('Bathroom::Sink')],'move-out'),date:'2026-12-02T15:00:00Z'},
+ {...makeRecord('middle','al-sadd',[makeItem('Bedroom::Door')]),date:'2026-11-14T12:00:00Z'}
+],()=>{
+ run("data.propertyId='al-sadd';data.recordsProperty='al-sadd';nav('dashboard')");
+ assert.equal(run("lastRecord().id"),'latest');
+ run("nav('last-inspections')");
+ const html=el('app').innerHTML;
+ assert.equal((html.match(/data-a="choose-last-inspection"/g)||[]).length,3);
+ assert.ok(html.indexOf('data-v="latest"')<html.indexOf('data-v="middle"'));
+ assert.ok(html.indexOf('data-v="middle"')<html.indexOf('data-v="old"'));
+ assert.doesNotMatch(html,/data-v="foreign"/);
+ assert.match(html,/02 Dec 2026/);
+ assert.match(html,/14 Nov 2026/);
+ assert.match(html,/01 Nov 2026/);
+ assert.match(html,/recent-inspection-date/);
+ assert.ok(html.includes('Latest'));
+}));
+test('Last inspection opens the exact inspection and all its saved items, not another property',()=>withHistory([
+ {...makeRecord('selected','al-sadd',[makeItem('Bedroom::Wardrobe'),makeItem('Bathroom::Sink')],'move-in'),date:'2026-12-03T10:01:00Z'},
+ {...makeRecord('other','west-bay',[makeItem('Living Room::Sofa')],'move-in'),date:'2026-12-03T10:02:00Z'}
+],()=>{
+ run("data.propertyId='al-sadd';nav('dashboard')");
+ el('app').handlers.click({target:{closest(){return {dataset:{a:'last'}}}}});
+ assert.equal(run('data.page'),'last-inspections');
+ assert.equal(run('data.recordsProperty'),'al-sadd');
+ el('app').handlers.click({target:{closest(){return {dataset:{a:'choose-last-inspection',v:'selected'}}}}});
+ assert.equal(run('data.page'),'last-inspection-record');
+ assert.equal(run('data.lastInspectionId'),'selected');
+ const html=el('app').innerHTML;
+ assert.match(html,/Bedroom/);
+ assert.match(html,/Wardrobe/);
+ assert.match(html,/Bathroom/);
+ assert.match(html,/Sink/);
+ assert.doesNotMatch(html,/Sofa/);
+ assert.match(html,/03 Dec 2026/);
+ assert.match(html,/data-v="last-inspections"/);
+ assert.match(html,/data-a="delete-record"/);
+ assert.equal(run('leftEdgeBackDestination()'),'last-inspections');
+ run("nav('last-inspections')");
+ assert.equal(run('data.page'),'last-inspections');
+}));
+test('Last inspection supports more than ten chronological entries and empty selected property',()=>withHistory([
+ ...Array.from({length:11},(_,i)=>({...makeRecord('al-'+i,'al-sadd',[makeItem('Bedroom::Wall')]),date:new Date(Date.UTC(2026,10,i+1)).toISOString()})),
+ makeRecord('foreign','west-bay',[makeItem('Living Room::Wall')])
+],()=>{
+ run("data.recordsProperty='al-sadd';nav('last-inspections')");
+ let html=el('app').innerHTML;
+ assert.equal((html.match(/data-a="choose-last-inspection"/g)||[]).length,11);
+ assert.ok(html.indexOf('data-v="al-10"')<html.indexOf('data-v="al-0"'));
+ run("data.recordsProperty='west-bay';nav('last-inspections')");
+ html=el('app').innerHTML;
+ assert.equal((html.match(/data-a="choose-last-inspection"/g)||[]).length,1);
+ run("data.recordsProperty='tester-villa';nav('last-inspections')");
+ html=el('app').innerHTML;
+ assert.match(html,/No saved inspections for this property/);
+ assert.equal((html.match(/data-a="choose-last-inspection"/g)||[]).length,0);
+}));
+test('Web and Android latest inspection flows match while Previous records stays unchanged',()=>{
+ const android=fs.readFileSync(path.join(__dirname,'app/src/main/assets/app.js'),'utf8');
+ const web=fs.readFileSync(path.join(__dirname,'docs/app.js'),'utf8');
+ for(const js of [android,web]){
+  assert.match(js,/function recentInspectionsForProperty\(/);
+  assert.match(js,/function lastInspectionsPage\(/);
+  assert.match(js,/function lastInspectionRecordPage\(/);
+  assert.match(js,/case 'choose-last-inspection':/);
+  assert.match(js,/'last-inspections':'dashboard','last-inspection-record':'last-inspections'/);
+  assert.match(js,/data-a="choose-record-property"/);
+ }
+ assert.match(web,/lastInspectionId:data.lastInspectionId/);
+ assert.match(web,/data.lastInspectionId=route.lastInspectionId\|\|null/);
+});
 test('Previous Records list has no bulk delete while property history has a delete control',()=>withHistory([
  makeRecord('history-1','al-sadd',[makeItem('Bedroom::Wardrobe')])
 ],()=>{
@@ -315,16 +389,16 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261202-reflow-v32/);
- assert.match(html,/app\.js\?v=mp-20261203-rooms-clean-v36/);
- assert.match(sw,/moveproof-ios-shell-2026-12-03-v36-rooms-clean/);
+ assert.match(html,/styles\.css\?v=mp-20261203-recent-inspections-v37/);
+ assert.match(html,/app\.js\?v=mp-20261203-recent-inspections-v37/);
+ assert.match(sw,/moveproof-ios-shell-2026-12-03-v37-recent-inspections/);
  assert.match(html,/pwa-init\.js\?v=mp-20261203-fresh-root-v35/);
- assert.match(sw,/app\.js\?v=mp-20261203-rooms-clean-v36/);
+ assert.match(sw,/app\.js\?v=mp-20261203-recent-inspections-v37/);
  assert.match(sw,/new Request\(req,\{cache:'reload'\}\)/);
  assert.match(sw,/cache\.addAll\(fresh\)/);
  assert.match(init,/controllerchange/);
  assert.match(init,/data\.page!=='dashboard'/);
- assert.match(sw,/styles\.css\?v=mp-20261202-reflow-v32/);
+ assert.match(sw,/styles\.css\?v=mp-20261203-recent-inspections-v37/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
