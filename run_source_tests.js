@@ -316,8 +316,8 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
  assert.match(html,/styles\.css\?v=mp-20261202-reflow-v32/);
- assert.match(html,/app\.js\?v=mp-20261203-left-edge-back-v33/);
- assert.match(sw,/moveproof-ios-shell-2026-12-03-v33-left-edge-back/);
+ assert.match(html,/app\.js\?v=mp-20261203-history-v34/);
+ assert.match(sw,/moveproof-ios-shell-2026-12-03-v34-browser-history/);
  assert.match(sw,/styles\.css\?v=mp-20261202-reflow-v32/);
  assert.match(init,/updateViaCache:'none'/);
 });
@@ -1401,18 +1401,91 @@ test('Left-edge Back uses existing destinations and respects open dialogs',()=>{
   delete ctx.swipeRestore;
  }
 });
-test('Only left-edge Back swipe is wired on Android and iPhone',()=>{
- for(const path of ['app/src/main/assets/app.js','docs/app.js']){
-  const js=fs.readFileSync(require('node:path').join(__dirname,path),'utf8');
-  assert.match(js,/function moveProofLeftEdgeBack\(/);
-  assert.match(js,/touch\.clientX>24/);
-  assert.match(js,/dx>=65/);
-  assert.match(js,/addEventListener\('touchstart'/);
-  assert.match(js,/passive:false/);
-  assert.doesNotMatch(js,/function moveProofRightEdgeForward\(/);
- }
- const java=fs.readFileSync(require('node:path').join(__dirname,'app/src/main/java/qa/moveproof/inspection/MainActivity.java'),'utf8');
+test('Android keeps its left-edge Back gesture; Safari uses native history',()=>{
+ const android=fs.readFileSync(path.join(__dirname,'app/src/main/assets/app.js'),'utf8');
+ const web=fs.readFileSync(path.join(__dirname,'docs/app.js'),'utf8');
+ assert.match(android,/touch\.clientX>24/);
+ assert.match(android,/dx>=65/);
+ assert.match(android,/addEventListener\('touchstart'/);
+ assert.match(web,/function moveProofInitBrowserHistory\(/);
+ assert.match(web,/history\.pushState\(/);
+ assert.match(web,/history\.replaceState\(/);
+ assert.match(web,/addEventListener\('popstate'/);
+ assert.doesNotMatch(web,/addEventListener\('touchstart'/);
+ assert.doesNotMatch(web,/function moveProofRightEdgeForward\(/);
+ const java=fs.readFileSync(path.join(__dirname,'app/src/main/java/qa/moveproof/inspection/MainActivity.java'),'utf8');
  assert.match(java,/moveProofLeftEdgeBack\(\)/);
+});
+test('Safari history: Start Move-in, Rooms, native swipe Back returns to Dashboard',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'docs/app.js'),'utf8');
+ const browserEvents={}, documentEvents={}, browserNodes={}, browserEntries=[{state:null}];
+ let cursor=0;
+ function webEl(id){
+  if(!browserNodes[id])browserNodes[id]={
+   id,open:false,innerHTML:'',textContent:'',value:'',style:{},
+   classList:{add(){},remove(){}},handlers:{},clientWidth:390,clientHeight:600,
+   addEventListener(name,handler){this.handlers[name]=handler},
+   focus(){},setAttribute(){},showModal(){this.open=true},close(){this.open=false},
+   getContext(){return {drawImage(){}}},toDataURL(){return 'data:image/jpeg;base64,ZmFrZQ=='},
+   play:async()=>{}
+  };
+  return browserNodes[id];
+ }
+ const browserHistory={
+  get state(){return browserEntries[cursor].state},
+  replaceState(state){browserEntries[cursor]={state}},
+  pushState(state){browserEntries.splice(cursor+1);browserEntries.push({state});cursor++},
+  go(delta){
+   const next=cursor+delta;
+   assert.ok(next>=0&&next<browserEntries.length,'Unexpected browser history exit');
+   cursor=next;
+   browserEvents.popstate?.({state:browserEntries[cursor].state});
+  }
+ };
+ const webWindow={
+  history:browserHistory,isSecureContext:true,scrollTo(){},
+  addEventListener(name,handler){browserEvents[name]=handler}
+ };
+ const webDocument={
+  getElementById:webEl,createElement:tag=>webEl('created-'+tag),
+  querySelector:()=>webEl('query'),
+  addEventListener(name,handler){documentEvents[name]=handler}
+ };
+ const webStorage=new Map();
+ const context=vm.createContext({
+  document:webDocument,window:webWindow,navigator:{},
+  localStorage:{getItem:k=>webStorage.get(k)||null,setItem:(k,v)=>webStorage.set(k,v)},
+  crypto:require('node:crypto').webcrypto,structuredClone,Date,Math,JSON,String,
+  console,clearTimeout,setTimeout,confirm:()=>true
+ });
+ vm.runInContext(source,context,{filename:'docs/app.js'});
+ const evalWeb=expression=>vm.runInContext(expression,context);
+ assert.equal(browserHistory.state.route.page,'dashboard');
+ assert.equal(browserEntries.length,1);
+ assert.equal(documentEvents.touchstart,undefined,'Safari edge gesture must not be hijacked');
+ // The actual start-inspection action is synchronous and creates a real history entry.
+ evalWeb("data.newInspectionOpen=true;data.newInspectionChoice='move-in';beginNewInspection()");
+ assert.equal(evalWeb('data.page'),'rooms');
+ assert.equal(browserEntries.length,2);
+ assert.equal(browserHistory.state.route.page,'rooms');
+ browserHistory.go(-1); // iPhone Safari's native left-edge Back gesture
+ assert.equal(evalWeb('data.page'),'dashboard');
+ assert.equal(cursor,0);
+ assert.equal(evalWeb('data.drafts.length'),1);
+ browserHistory.go(1);
+ assert.equal(evalWeb('data.page'),'rooms');
+ // Moving deeper adds another browser entry. Back returns to Rooms, not Safari.
+ evalWeb("data.draft.selected=['Bedroom::Wardrobe'];data.selectedKey='Bedroom::Wardrobe';nav('condition')");
+ assert.equal(evalWeb('data.page'),'condition');
+ assert.equal(browserEntries.length,3);
+ browserHistory.go(-1);
+ assert.equal(evalWeb('data.page'),'rooms');
+ // The app's visible Back button uses browser history instead of creating a loop.
+ const element={dataset:{a:'nav',v:'dashboard'}};
+ webEl('app').handlers.click({target:{closest(selector){return selector==='[data-a]'?element:null}}});
+ assert.equal(evalWeb('data.page'),'dashboard');
+ assert.equal(cursor,0);
+ assert.equal(browserEntries.length,3);
 });
 (async()=>{
 
