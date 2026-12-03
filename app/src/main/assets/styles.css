@@ -53,6 +53,12 @@
 .history-property strong{font-size:0.9375rem}.history-property small{font-size:0.6875rem;color:var(--secondary);line-height:1.45}
 .history-count{font-size:0.6875rem;font-weight:700;color:var(--wine)}
 .history-property>.icon:last-child{color:var(--secondary)}
+.recent-inspection-entry .grow{flex:1;min-width:0}
+.recent-inspection-date{flex:none;max-width:98px;text-align:right;font-size:0.75rem;font-weight:650;color:var(--wine);white-space:normal}
+.inspection-record-room{margin-top:22px}
+.inspection-room-heading{font-size:1rem;margin:0 0 12px;color:var(--ink)}
+.inspection-item-heading{font-size:0.8125rem;font-weight:700;color:var(--wine);margin:16px 0 8px}
+
 .history-context{margin:18px 0 20px;display:flex;gap:10px;align-items:center;background:var(--canvas);border:1px solid var(--line);border-radius:13px;padding:13px;color:var(--wine)}
 .history-context div{display:grid;gap:3px}.history-context strong{font-size:0.75rem;color:var(--ink)}.history-context small{font-size:0.6875rem;color:var(--secondary)}
 .history-room{margin:11px 0}
