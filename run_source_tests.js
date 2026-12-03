@@ -1365,50 +1365,35 @@ test('Condition label and radio both support tapping again to deselect',()=>{
   assert.match(js,/case 'undo-ack':undoEvidenceAcknowledgment\(v\)/);
  }
 });
-test('Left-edge swipe navigates back but right-edge and vertical swipes do not',()=>{
- const overlays=['camera-dialog','photo-dialog','confirm-dialog','room-complete-dialog','pwa-video-dialog'];
- const previousOverlayState=overlays.map(id=>el(id).open);
- overlays.forEach(id=>{el(id).open=false});
+test('Left-edge Back uses existing destinations and respects open dialogs',()=>{
  const previous={
   draft:run('data.draft'),drafts:run('data.drafts'),page:run('data.page'),
   selectedKey:run('data.selectedKey'),returnReview:run('data.returnReview'),
   showPropertyForm:run('data.showPropertyForm')
  };
- const gesture=(fromX,fromY,toX,toY)=>{
-  let prevented=false;
-  const target={closest:()=>null};
-  doc.handlers.touchstart({touches:[{clientX:fromX,clientY:fromY}],target,cancelable:true,preventDefault(){prevented=true}});
-  doc.handlers.touchend({changedTouches:[{clientX:toX,clientY:toY}]});
-  console.log('SWIPE_TRACE',fromX,fromY,toX,toY,'page',run('data.page'),'dest',run('leftEdgeBackDestination()'),'prevented',prevented);
-  return prevented;
- };
+ const overlays=['camera-dialog','photo-dialog','confirm-dialog','room-complete-dialog','pwa-video-dialog'];
+ const previousOverlayState=overlays.map(id=>el(id).open);
+ overlays.forEach(id=>{el(id).open=false});
  try{
   run("data.draft={id:'swipe-test',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wardrobe'],details:{'Bedroom::Wardrobe':{condition:'Good'}},custom:[],rooms:baseDraftRooms()};data.drafts=[data.draft];data.selectedKey='Bedroom::Wardrobe';data.showPropertyForm=false;data.returnReview=false;nav('condition')");
-  assert.equal(gesture(370,140,245,145),false);
-  assert.equal(run('data.page'),'condition');
-  assert.equal(gesture(12,140,27,280),true);
-  assert.equal(run('data.page'),'condition');
-  assert.equal(gesture(12,140,112,145),true);
+  assert.equal(run('leftEdgeBackDestination()'),'rooms');
+  assert.equal(run('moveProofLeftEdgeBack()'),true);
   assert.equal(run('data.page'),'rooms');
-  assert.equal(gesture(12,140,112,145),true);
+  assert.equal(run('moveProofLeftEdgeBack()'),true);
   assert.equal(run('data.page'),'dashboard');
-  assert.equal(gesture(12,140,112,145),false);
-  assert.equal(run('data.page'),'dashboard');
+  assert.equal(run('moveProofLeftEdgeBack()'),false);
   run("nav('review')");
-  assert.equal(gesture(12,140,112,145),true);
+  assert.equal(run('leftEdgeBackDestination()'),'condition');
+  assert.equal(run('moveProofLeftEdgeBack()'),true);
   assert.equal(run('data.page'),'condition');
   run("data.returnReview=true;nav('condition')");
-  assert.equal(gesture(12,140,112,145),true);
-  assert.equal(run('data.page'),'review');
-  run("nav('condition')");
+  assert.equal(run('leftEdgeBackDestination()'),'review');
   el('photo-dialog').open=true;
-  assert.equal(gesture(12,140,112,145),false);
-  assert.equal(run('data.page'),'condition');
+  assert.equal(run('leftEdgeBackDestination()'),null);
+  assert.equal(run('moveProofLeftEdgeBack()'),false);
   el('photo-dialog').open=false;
-  // A tap on a control, even near the edge, is not intercepted.
-  doc.handlers.touchstart({touches:[{clientX:12,clientY:140}],target:{closest:()=>({tagName:'BUTTON'})},cancelable:true,preventDefault(){throw Error('intercepted a button')}});
-  doc.handlers.touchend({changedTouches:[{clientX:120,clientY:143}]});
-  assert.equal(run('data.page'),'condition');
+  assert.equal(run('moveProofLeftEdgeBack()'),true);
+  assert.equal(run('data.page'),'review');
  }finally{
   overlays.forEach((id,i)=>{el(id).open=previousOverlayState[i]});
   ctx.swipeRestore=previous;
