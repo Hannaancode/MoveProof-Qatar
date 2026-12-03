@@ -18,11 +18,11 @@ self.addEventListener('fetch',event=>{
   if(req.mode==='navigate'){
     // Plain /MoveProof-Qatar/ and /MoveProof-Qatar/?refresh=... must use
     // the same fresh HTML. The query string must not determine the app version.
-    event.respondWith(fetch(new Request(req,{cache:'reload'})).then(response=>{
+    event.respondWith(fetch(new Request(req,{cache:'reload'})).then(async response=>{
       if(response.ok){
-        const copy=response.clone();
-        // Updated shell is the fallback only when the network is unavailable.
-        event.waitUntil(caches.open(CACHE).then(cache=>cache.put('./index.html',copy)));
+        // Update the offline fallback without delaying or breaking the live page
+        // if Cache Storage is full or temporarily unavailable.
+        try{await (await caches.open(CACHE)).put('./index.html',response.clone())}catch(err){}
       }
       return response;
     }).catch(()=>caches.match('./index.html')).then(response=>response||Response.error()));
