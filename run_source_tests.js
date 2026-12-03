@@ -1379,6 +1379,7 @@ test('Left-edge swipe navigates back but right-edge and vertical swipes do not',
   const target={closest:()=>null};
   doc.handlers.touchstart({touches:[{clientX:fromX,clientY:fromY}],target,cancelable:true,preventDefault(){prevented=true}});
   doc.handlers.touchend({changedTouches:[{clientX:toX,clientY:toY}]});
+  console.log('SWIPE_TRACE',fromX,fromY,toX,toY,'page',run('data.page'),'dest',run('leftEdgeBackDestination()'),'prevented',prevented);
   return prevented;
  };
  try{
