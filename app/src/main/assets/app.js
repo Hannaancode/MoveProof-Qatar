@@ -477,7 +477,8 @@ function lastInspectionRecordPage(){
  <h2 class="flow-title">${rec.type==='move-in'?'Move-in':'Move-out'} inspection</h2>
  <p class="subhead">Saved ${escapeHtml(fmtDate(rec.date))} · ${items.length} recorded item${items.length===1?'':'s'}</p>
  ${rooms.map(room=>`<section class="inspection-record-room"><h3 class="inspection-room-heading">${escapeHtml(room)}</h3>${items.filter(item=>parseKey(item.key).room===room).map(item=>`<h4 class="inspection-item-heading">${escapeHtml(parseKey(item.key).name)}</h4>${recordHtml(rec,item.key)}`).join('')}</section>`).join('')}
- <button type="button" class="outline-btn full" style="margin-top:18px" data-a="nav" data-v="last-inspections">${ico('arrow',17)} Back to saved inspections</button></div>`;
+ <button type="button" class="outline-btn full" style="margin-top:18px" data-a="nav" data-v="last-inspections">${ico('arrow',17)} Back to saved inspections</button>
+ <button type="button" class="outline-btn full" style="margin-top:10px" data-a="last-to-previous-records">${ico('folder',17)} View in Previous Records</button></div>`;
 }
 function recordsProperties(){
  const properties=data.properties.map(property=>({property,records:savedRecordsForProperty(property.id),state:moveOutState(property.id)})).filter(entry=>entry.records.length>0);
@@ -828,6 +829,16 @@ case 'choose-last-inspection':{
  if(!rec)break;
  data.lastInspectionId=rec.id;
  nav('last-inspection-record');
+ break;
+}
+case 'last-to-previous-records':{
+ const rec=data.records.find(r=>r.id===data.lastInspectionId&&r.propertyId===data.recordsProperty&&savedItemsInRecord(r).length>0);
+ if(!rec){toast('This inspection is no longer available.');break}
+ data.recordsProperty=rec.propertyId;
+ data.recordsRoom='';
+ data.recordsItem=savedItemsInRecord(rec)[0].key;
+ data.recordsDeleteOpen=false;
+ nav('record-items');
  break;
 }
 case 'choose-record-property':data.recordsProperty=v;data.recordsRoom='';data.recordsDeleteOpen=false;nav('record-items');break;
