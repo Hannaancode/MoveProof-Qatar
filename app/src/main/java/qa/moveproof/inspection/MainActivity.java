@@ -290,7 +290,7 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         // The five screens are SPA states, so WebView history alone does not navigate them.
-        webView.evaluateJavascript("(function(){if(typeof data==='undefined'||typeof nav!=='function')return 'close';if(typeof photoDialog!=='undefined'&&photoDialog.open){closePhoto();return 'handled'};if(typeof dlg!=='undefined'&&dlg.open){stopCamera();return 'handled'};if(typeof confirmDialog!=='undefined'&&confirmDialog.open){confirmDialog.close();return 'handled'};if(data.page==='dashboard')return 'close';if(data.page==='condition'){nav(data.returnReview?'review':'rooms')}else if(data.page==='review'){nav('rooms')}else{nav('dashboard')}return 'handled'})()", answer -> {
+        webView.evaluateJavascript("(function(){if(typeof data==='undefined'||typeof nav!=='function')return 'close';if(typeof photoDialog!=='undefined'&&photoDialog.open){closePhoto();return 'handled'};if(typeof dlg!=='undefined'&&dlg.open){stopCamera();return 'handled'};if(typeof confirmDialog!=='undefined'&&confirmDialog.open){confirmDialog.close();return 'handled'};if(typeof moveProofLeftEdgeBack==='function'&&moveProofLeftEdgeBack())return 'handled';return 'close'})()", answer -> {
             if ("\"close\"".equals(answer)) MainActivity.super.onBackPressed();
         });
     }
