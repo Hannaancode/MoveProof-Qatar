@@ -1425,9 +1425,9 @@ test('Android keeps its left-edge Back gesture; Safari uses native history',()=>
 test('Web Rooms and items header hides inspection subtitle, Android remains unchanged',()=>{
  const web=fs.readFileSync(path.join(__dirname,'docs/app.js'),'utf8');
  const android=fs.readFileSync(path.join(__dirname,'app/src/main/assets/app.js'),'utf8');
- assert.match(web,/navhead\\('Rooms & items',''\\)/);
- assert.doesNotMatch(web,/navhead\\('Rooms & items',`\\$\\{propName/);
- assert.match(android,/navhead\\('Rooms & items',`\\$\\{propName/);
+ assert.ok(web.includes("navhead('Rooms & items','')"));
+ assert.ok(!web.includes("navhead('Rooms & items',`${propName"));
+ assert.ok(android.includes("navhead('Rooms & items',`${propName"));
 });
 test('Safari history: Start Move-in, Rooms, native swipe Back returns to Dashboard',()=>{
  const source=fs.readFileSync(path.join(__dirname,'docs/app.js'),'utf8');
