@@ -1366,6 +1366,9 @@ test('Condition label and radio both support tapping again to deselect',()=>{
  }
 });
 test('Left-edge swipe navigates back but right-edge and vertical swipes do not',()=>{
+ const overlays=['camera-dialog','photo-dialog','confirm-dialog','room-complete-dialog','pwa-video-dialog'];
+ const previousOverlayState=overlays.map(id=>el(id).open);
+ overlays.forEach(id=>{el(id).open=false});
  const previous={
   draft:run('data.draft'),drafts:run('data.drafts'),page:run('data.page'),
   selectedKey:run('data.selectedKey'),returnReview:run('data.returnReview'),
@@ -1406,7 +1409,7 @@ test('Left-edge swipe navigates back but right-edge and vertical swipes do not',
   doc.handlers.touchend({changedTouches:[{clientX:120,clientY:143}]});
   assert.equal(run('data.page'),'condition');
  }finally{
-  el('photo-dialog').open=false;
+  overlays.forEach((id,i)=>{el(id).open=previousOverlayState[i]});
   ctx.swipeRestore=previous;
   run("data.draft=swipeRestore.draft;data.drafts=swipeRestore.drafts;data.page=swipeRestore.page;data.selectedKey=swipeRestore.selectedKey;data.returnReview=swipeRestore.returnReview;data.showPropertyForm=swipeRestore.showPropertyForm;render()");
   delete ctx.swipeRestore;
