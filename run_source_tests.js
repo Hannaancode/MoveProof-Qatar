@@ -273,8 +273,23 @@ test('Last inspection lists only selected-property evidence with latest record f
  assert.match(html,/14 Nov 2026/);
  assert.match(html,/01 Nov 2026/);
  assert.match(html,/recent-inspection-date/);
- assert.ok(html.includes('Latest'));
+ assert.equal((html.match(/class="recent-inspection-latest">Latest<\/span>/g)||[]).length,1);
+ assert.match(html,/data-v="latest"[\\s\\S]*?<time class="recent-inspection-date"[\\s\\S]*?<span class="recent-inspection-latest">Latest<\/span>/);
+ assert.doesNotMatch(html,/inspection · Latest/);
 }));
+test('Latest badge appears under date and uses white text on green on both platforms',()=>{
+ for(const p of ['docs/app.js','app/src/main/assets/app.js']){
+  const js=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.ok(js.includes('recent-inspection-meta'));
+  assert.ok(js.includes('recent-inspection-latest'));
+  assert.ok(!js.includes("inspection${i===0?' · Latest':''}"));
+ }
+ for(const p of ['docs/styles.css','app/src/main/assets/styles.css']){
+  const css=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.match(css,/\.recent-inspection-meta\{display:flex;flex:none;flex-direction:column;align-items:flex-end/);
+  assert.match(css,/\.recent-inspection-latest\{[^}]*background:#166534;color:#fff/);
+ }
+});
 test('Last inspection opens the exact inspection and all its saved items, not another property',()=>withHistory([
  {...makeRecord('selected','al-sadd',[makeItem('Bedroom::Wardrobe'),makeItem('Bathroom::Sink')],'move-in'),date:'2026-12-03T10:01:00Z'},
  {...makeRecord('other','west-bay',[makeItem('Living Room::Sofa')],'move-in'),date:'2026-12-03T10:02:00Z'}
@@ -389,16 +404,16 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261203-recent-inspections-v37/);
- assert.match(html,/app\.js\?v=mp-20261203-recent-inspections-v37/);
- assert.match(sw,/moveproof-ios-shell-2026-12-03-v37-recent-inspections/);
+ assert.match(html,/styles\.css\?v=mp-20261203-latest-badge-v38/);
+ assert.match(html,/app\.js\?v=mp-20261203-latest-badge-v38/);
+ assert.match(sw,/moveproof-ios-shell-2026-12-03-v38-latest-badge/);
  assert.match(html,/pwa-init\.js\?v=mp-20261203-fresh-root-v35/);
- assert.match(sw,/app\.js\?v=mp-20261203-recent-inspections-v37/);
+ assert.match(sw,/app\.js\?v=mp-20261203-latest-badge-v38/);
  assert.match(sw,/new Request\(req,\{cache:'reload'\}\)/);
  assert.match(sw,/cache\.addAll\(fresh\)/);
  assert.match(init,/controllerchange/);
  assert.match(init,/data\.page!=='dashboard'/);
- assert.match(sw,/styles\.css\?v=mp-20261203-recent-inspections-v37/);
+ assert.match(sw,/styles\.css\?v=mp-20261203-latest-badge-v38/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
