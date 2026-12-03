@@ -53,7 +53,7 @@ const propAddress=x=>{const p=propertyById(x);if(!p)return '';return [p.zone&&`Z
 const stored=(()=>{try{return JSON.parse(localStorage.getItem(STORE)||'null');}catch{return null}})();
 const storedDrafts=(Array.isArray(stored?.drafts)?stored.drafts:(stored?.draft?[stored.draft]:[])).filter(d=>d&&typeof d==='object'&&d.id&&Array.isArray(d.selected)&&d.details);
 const activeDraft=storedDrafts.find(d=>d.id===stored?.activeDraftId)||(stored?.draft?storedDrafts[0]:null);
-const data={properties:Array.isArray(stored?.properties)?stored.properties.filter(p=>p&&p.id):structuredClone(DEFAULT_PROPERTIES),showPropertyForm:false,editingPropertyId:null,deletePropertyMode:false,propertyMenuOpen:false,newInspectionOpen:false,newInspectionChoice:null,moveoutIndependentOpen:false,records:Array.isArray(stored?.records)?stored.records.filter(isRealRecord):[],drafts:storedDrafts,draft:activeDraft,propertyId:(Array.isArray(stored?.properties)?(stored.properties.some(p=>p?.id===stored?.propertyId)?stored.propertyId:(stored.properties.find(p=>p?.id)?.id||null)):'al-sadd'),type:stored?.type||'move-in',page:'dashboard',flashInspectHeader:false,itemPickerOpen:false,openedRoom:'',roomFormOpen:false,roomFormType:'Other',customFormRoom:null,selectedKey:null,returnReview:false,photoError:'',skipPhoto:false,recordsProperty:stored?.propertyId||null,recordsItem:'Bedroom::Wardrobe',recordsRoom:'',recordsDeleteOpen:false,lastFinishedId:null,toastTimer:null,cameraStream:null};
+const data={properties:Array.isArray(stored?.properties)?stored.properties.filter(p=>p&&p.id):structuredClone(DEFAULT_PROPERTIES),showPropertyForm:false,editingPropertyId:null,deletePropertyMode:false,propertyMenuOpen:false,newInspectionOpen:false,newInspectionChoice:null,moveoutIndependentOpen:false,records:Array.isArray(stored?.records)?stored.records.filter(isRealRecord):[],drafts:storedDrafts,draft:activeDraft,propertyId:(Array.isArray(stored?.properties)?(stored.properties.some(p=>p?.id===stored?.propertyId)?stored.propertyId:(stored.properties.find(p=>p?.id)?.id||null)):'al-sadd'),type:stored?.type||'move-in',page:'dashboard',flashInspectHeader:false,itemPickerOpen:false,openedRoom:'',roomFormOpen:false,roomFormType:'Other',customFormRoom:null,selectedKey:null,returnReview:false,photoError:'',skipPhoto:false,recordsProperty:stored?.propertyId||null,lastInspectionId:null,recordsItem:'Bedroom::Wardrobe',recordsRoom:'',recordsDeleteOpen:false,lastFinishedId:null,toastTimer:null,cameraStream:null};
 const app=document.getElementById('app');const dlg=document.getElementById('camera-dialog');const video=document.getElementById('camera-video');
 function persist(){try{if(data.draft)data.draft.updatedAt=new Date().toISOString();localStorage.setItem(STORE,JSON.stringify({properties:data.properties,records:data.records,drafts:data.drafts,activeDraftId:data.draft?.id||null,propertyId:data.propertyId,type:data.type}));return true}catch(err){toast('Storage limit reached. Photos may not survive a refresh; try fewer or smaller pictures.');return false}}
 function toast(message){const t=document.getElementById('toast');t.textContent=message;t.classList.add('show');clearTimeout(data.toastTimer);data.toastTimer=setTimeout(()=>t.classList.remove('show'),4000)}
@@ -66,7 +66,7 @@ function moveProofRouteSnapshot(){
  return {page:data.page,draftId:data.draft?.id||null,selectedKey:data.selectedKey,
   returnReview:data.returnReview,openedRoom:data.openedRoom,
   recordsProperty:data.recordsProperty,recordsRoom:data.recordsRoom,
-  recordsItem:data.recordsItem,lastFinishedId:data.lastFinishedId};
+  recordsItem:data.recordsItem,lastInspectionId:data.lastInspectionId,lastFinishedId:data.lastFinishedId};
 }
 function moveProofBrowserState(index,route){
  return {__moveProofRoute:true,index,route};
@@ -126,6 +126,7 @@ function moveProofInitBrowserHistory(){
    data.recordsProperty=route.recordsProperty||null;
    data.recordsRoom=route.recordsRoom||'';
    data.recordsItem=route.recordsItem||'';
+   data.lastInspectionId=route.lastInspectionId||null;
    data.lastFinishedId=route.lastFinishedId||null;
    const needsDraft=['rooms','condition','review'].includes(route.page);
    nav(needsDraft&&!data.draft?'dashboard':route.page);
@@ -149,7 +150,15 @@ function header(){return `<header class="topbar"><div class="brand"><div class="
 function navhead(title,sub,back='dashboard',flash=false,picker=false){return `<div class="nav-header"><button type="button" class="back-icon" data-a="nav" data-v="${back}" aria-label="Back to previous screen">${ico('arrow',20)}</button><${picker?'button':'div'} ${picker?'type="button" data-a="inspect-toggle-picker" aria-controls="inspect-item-picker" aria-expanded="'+data.itemPickerOpen+'"':''} class="nav-copy${flash?' inspect-context-flash':''}${picker?' inspect-context-trigger':''}"><h1 class="nav-title">${escapeHtml(title)}</h1>${sub?`<div class="nav-sub">${escapeHtml(sub)}</div>`:''}${picker?ico(data.itemPickerOpen?'up':'down',17):''}</${picker?'button':'div'}><button type="button" class="home-icon" data-a="nav" data-v="dashboard" aria-label="Go directly to main menu" title="Main menu">${ico('home',20)}</button></div>`}
 function stepper(active){const names=['Type','Rooms & Items','Inspect','Review'];return `<div class="stepper" aria-label="Inspection progress">${names.map((n,i)=>`<div class="step ${active===i+1?'active':active>i+1?'done':''}" ${active===i+1?'aria-current="step"':''}><div class="num">${active>i+1?ico('check',15):i+1}</div><span>${n}</span></div>`).join('')}</div>`}
 function footer(content){return `<div class="sticky-foot">${content}</div>`}
-function lastRecord(){return data.records.filter(r=>r.propertyId===data.propertyId).sort((a,b)=>new Date(b.date)-new Date(a.date))[0]}
+function recentInspectionsForProperty(propertyId){
+ // Only completed inspections containing saved evidence for the selected property.
+ // Use saved timestamps, falling back to insertion order for identical timestamps.
+ return savedRecordsForProperty(propertyId).slice().sort((a,b)=>{
+  const byDate=(Date.parse(b.date)||0)-(Date.parse(a.date)||0);
+  return byDate||data.records.indexOf(b)-data.records.indexOf(a);
+ });
+}
+function lastRecord(){return recentInspectionsForProperty(data.propertyId)[0]}
 function propertyForm(){
  const existing=data.editingPropertyId?propertyById(data.editingPropertyId):null;
  const edit=!!existing;
@@ -539,6 +548,27 @@ function getKeysForProp(property){
 function recordHtml(rec,item){const src=rec.items.find(it=>it.key===item);if(!src)return '';return `<article class="record-card"><div class="record-head"><h3>${rec.type==='move-in'?'Move-in':'Move-out'}</h3><small>${fmtDate(rec.date)} ${rec.demo?'· Demo':''}</small><button type="button" class="delete-record-icon" data-a="delete-record" data-v="${escapeHtml(rec.id)}" data-k="${escapeHtml(item)}" aria-label="Delete this ${rec.type==='move-in'?'move-in':'move-out'} record for ${escapeHtml(parseKey(item).name)}" title="Delete record">${ico('trash',16)}</button></div>
 <div class="record-preview">${hasItemPhoto(src)?`<div class="record-photo-gallery">${itemPhotos(src).map((image,i)=>`<button type="button" class="record-photo-thumb" data-a="view-photo" data-v="${escapeHtml(rec.id)}" data-k="${escapeHtml(item)}" data-i="${i}" aria-label="View saved photo ${i+1} of ${itemPhotos(src).length}"><img src="${image}" alt="Saved condition photo ${i+1}"><span class="preview-caption">${ico('search',13)} Photo ${i+1}</span></button>`).join('')}</div>`:`<div class="no-photo-label">${ico('image',28)}<span>No photo attached</span><small>Condition recorded in writing</small></div>`}</div>
 <div class="record-pairs"><div><span>Condition</span><p><strong>${escapeHtml(src.condition||'Not recorded')}</strong></p></div><div><span>Condition description</span><p>${src.description?escapeHtml(src.description):'No description recorded'}</p></div><div><span>Notes</span><p>${src.notes?escapeHtml(src.notes):'No notes recorded'}</p></div>${src.ack?`<div><span>Evidence</span><p>No visual evidence — explicitly acknowledged</p></div>`:''}</div>${src.videoUri?`<div class="record-video"><span>${ico('video',18)} Video saved in this web app</span><button type="button" class="outline-btn button-inline" data-a="play-video" data-v="${escapeHtml(src.videoUri)}">${ico('video',16)} Play saved video</button></div>`:''}</article>`}
+function lastInspectionsPage(){
+ const property=data.recordsProperty;
+ const inspections=recentInspectionsForProperty(property);
+ return `${header()}<div class="page">${navhead('Last inspection',propName(property),'dashboard')}
+ <div class="eyebrow">Inspection history</div><h2 class="flow-title">Saved inspections</h2>
+ <p class="subhead">All saved inspections for ${escapeHtml(propName(property))}, newest first. Choose an inspection to see its recorded rooms and items.</p>
+ ${inspections.length?`<div class="history-property-list">${inspections.map((rec,i)=>`<button type="button" class="history-property recent-inspection-entry" data-a="choose-last-inspection" data-v="${escapeHtml(rec.id)}" aria-label="Open ${i===0?'latest ':''}${rec.type==='move-in'?'move-in':'move-out'} inspection from ${escapeHtml(fmtDate(rec.date))}"><span class="item-badge">${ico('folder',21)}</span><span class="grow"><strong>${rec.type==='move-in'?'Move-in':'Move-out'} inspection${i===0?' · Latest':''}</strong><small>${savedItemsInRecord(rec).length} recorded item${savedItemsInRecord(rec).length===1?'':'s'}</small></span><time class="recent-inspection-date" datetime="${escapeHtml(rec.date)}">${escapeHtml(fmtDate(rec.date))}</time>${ico('chevron',18)}</button>`).join('')}</div>`:`<div class="card empty" role="status"><div class="empty-icon">${ico('folder',32)}</div><h3>No saved inspections for this property</h3><p>Complete an inspection for ${escapeHtml(propName(property))} to see it here.</p></div>`}
+ <button type="button" class="outline-btn full" style="margin-top:18px" data-a="nav" data-v="dashboard">${ico('arrow',17)} Back to dashboard</button></div>`;
+}
+function lastInspectionRecordPage(){
+ const rec=data.records.find(r=>r.id===data.lastInspectionId&&r.propertyId===data.recordsProperty&&savedItemsInRecord(r).length>0);
+ if(!rec)return `${header()}<div class="page">${navhead('Inspection record','','last-inspections')}<div class="card empty"><h3>Inspection not available</h3><p>This inspection has been deleted or has no saved items.</p><button type="button" class="outline-btn" data-a="nav" data-v="last-inspections">Back to saved inspections</button></div></div>`;
+ const items=savedItemsInRecord(rec);
+ const rooms=[...new Set(items.map(item=>parseKey(item.key).room))];
+ return `${header()}<div class="page">${navhead('Inspection record',propName(rec.propertyId),'last-inspections')}
+ <div class="eyebrow">${escapeHtml(propName(rec.propertyId))}</div>
+ <h2 class="flow-title">${rec.type==='move-in'?'Move-in':'Move-out'} inspection</h2>
+ <p class="subhead">Saved ${escapeHtml(fmtDate(rec.date))} · ${items.length} recorded item${items.length===1?'':'s'}</p>
+ ${rooms.map(room=>`<section class="inspection-record-room"><h3 class="inspection-room-heading">${escapeHtml(room)}</h3>${items.filter(item=>parseKey(item.key).room===room).map(item=>`<h4 class="inspection-item-heading">${escapeHtml(parseKey(item.key).name)}</h4>${recordHtml(rec,item.key)}`).join('')}</section>`).join('')}
+ <button type="button" class="outline-btn full" style="margin-top:18px" data-a="nav" data-v="last-inspections">${ico('arrow',17)} Back to saved inspections</button></div>`;
+}
 function recordsProperties(){
  const properties=data.properties.map(property=>({property,records:savedRecordsForProperty(property.id),state:moveOutState(property.id)})).filter(entry=>entry.records.length>0);
  return `${header()}<div class="page">${navhead('Previous records','Select a property to browse its inspection history')}<div class="eyebrow">Inspection history</div><h2 class="flow-title">Choose a property</h2><p class="subhead">Only properties with completed inspections appear here. Properties with missing move-out records are marked below.</p>
@@ -678,7 +708,7 @@ function openCompletedInspectionHistory(){
  nav('record-items');
 }
 function completedPage(){const rec=data.records.find(r=>r.id===data.lastFinishedId);return `${header()}<div class="page finished-page">${navhead('Inspection completed','Your record is saved')}<div class="completed-panel">${ico('check',34)}<h2>Inspection saved successfully</h2><p>${rec?`${escapeHtml(propName(rec.propertyId))} · ${rec.type==='move-in'?'Move-in':'Move-out'} · ${rec.items.length} documented item${rec.items.length===1?'':'s'}`:'Your inspection is saved on this device.'}</p></div><button class="action-btn full" data-a="nav" data-v="dashboard">${ico('home',18)} Return to Main Menu</button><button class="outline-btn full" style="margin-top:10px" data-a="view-completed-record">${ico('folder',17)} View saved inspection</button><p class="footer-note">Your inspection remains on this device. Back up important evidence separately.</p></div>`}
-function render(){let contents='';if(data.page==='dashboard')contents=dashboard();else if(data.page==='rooms')contents=rooms();else if(data.page==='condition')contents=condition();else if(data.page==='review')contents=review();else if(data.page==='drafts')contents=draftsPage();else if(data.page==='moveout-select')contents=moveOutSelectionPage();else if(data.page==='learn-more')contents=learnMore();else if(data.page==='record-properties')contents=recordsProperties();else if(data.page==='record-items')contents=recordsItems();else if(data.page==='record-detail')contents=recordDetail();else if(data.page==='completed')contents=completedPage();app.innerHTML=contents;data.flashInspectHeader=false}
+function render(){let contents='';if(data.page==='dashboard')contents=dashboard();else if(data.page==='rooms')contents=rooms();else if(data.page==='condition')contents=condition();else if(data.page==='review')contents=review();else if(data.page==='drafts')contents=draftsPage();else if(data.page==='moveout-select')contents=moveOutSelectionPage();else if(data.page==='learn-more')contents=learnMore();else if(data.page==='record-properties')contents=recordsProperties();else if(data.page==='last-inspections')contents=lastInspectionsPage();else if(data.page==='last-inspection-record')contents=lastInspectionRecordPage();else if(data.page==='record-items')contents=recordsItems();else if(data.page==='record-detail')contents=recordDetail();else if(data.page==='completed')contents=completedPage();app.innerHTML=contents;data.flashInspectHeader=false}
 
 const roomCompleteDialog=document.getElementById('room-complete-dialog');
 let pendingNextRooms=[];
@@ -977,7 +1007,14 @@ case 'records':data.recordsProperty=data.propertyId;data.recordsRoom='';nav('rec
  case 'record-moveout-all':{const state=moveOutState(data.recordsProperty);startMoveOutFromHistory(data.recordsProperty,state.missing);break}
  case 'record-moveout-one':startMoveOutFromHistory(data.recordsProperty,[v]);break;
  case 'view-completed-record':openCompletedInspectionHistory();break;
-case 'last':{const last=lastRecord();if(last?.items?.length){data.recordsProperty=last.propertyId;data.recordsItem=last.items[0].key;data.recordsRoom=parseKey(data.recordsItem).room;nav('record-detail')}else nav('record-properties');break}
+case 'last':data.recordsProperty=data.propertyId;data.lastInspectionId=null;nav('last-inspections');break;
+case 'choose-last-inspection':{
+ const rec=recentInspectionsForProperty(data.recordsProperty).find(r=>r.id===v);
+ if(!rec)break;
+ data.lastInspectionId=rec.id;
+ nav('last-inspection-record');
+ break;
+}
 case 'choose-record-property':data.recordsProperty=v;data.recordsRoom='';data.recordsDeleteOpen=false;nav('record-items');break;
 case 'toggle-inspection-delete':{const records=savedRecordsForProperty(data.recordsProperty);if(records.length===1)requestInspectionDeletion(records[0].id);else{data.recordsDeleteOpen=!data.recordsDeleteOpen;render()}break}
 case 'delete-inspection':requestInspectionDeletion(v);break;
@@ -1042,7 +1079,7 @@ function leftEdgeBackDestination(){
   'learn-more':'dashboard','drafts':'dashboard','moveout-select':'dashboard',
   'rooms':'dashboard','condition':data.returnReview?'review':'rooms',
   'review':'condition','record-properties':'dashboard',
-  'record-items':'record-properties','record-detail':'record-items','completed':'dashboard'
+  'record-items':'record-properties','record-detail':'record-items','last-inspections':'dashboard','last-inspection-record':'last-inspections','completed':'dashboard'
  };
  return destinations[data.page]||null;
 }
