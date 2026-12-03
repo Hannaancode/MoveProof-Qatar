@@ -468,3 +468,15 @@ body{background:#FFFFFF;color:var(--ink)}
   .review-lines .notice.success>button{width:100%}
   .sticky-foot{position:static}
 }
+
+/* Saved inspection: reuse the existing room headers as independently expandable sections. */
+.inspection-record-room.room-card{margin:12px 0}
+.inspection-record-room .inspection-record-room-toggle{cursor:pointer;list-style:none}
+.inspection-record-room .inspection-record-room-toggle::-webkit-details-marker{display:none}
+.inspection-record-room .inspection-record-room-toggle::marker{content:''}
+.inspection-record-room .inspection-record-room-toggle:focus-visible{outline:2px solid var(--wine);outline-offset:-3px;border-radius:15px}
+.inspection-record-chevron{display:inline-flex;align-items:center;justify-content:center;color:var(--wine);transition:transform .18s ease}
+.inspection-record-room[open] .inspection-record-chevron{transform:rotate(180deg)}
+.inspection-record-room-body{padding:6px 13px 13px;border-top:1px solid var(--line)}
+.inspection-record-room-body .inspection-item-heading:first-child{margin-top:10px}
+@media(max-width:420px){.inspection-record-room-toggle .inspection-record-chevron{grid-column:3;grid-row:1;justify-self:end}}
