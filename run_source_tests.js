@@ -314,6 +314,42 @@ test('Last inspection opens the exact inspection and all its saved items, not an
  run("nav('last-inspections')");
  assert.equal(run('data.page'),'last-inspections');
 }));
+test('Saved inspection room accordions group records with icons and independent native toggles',()=>withHistory([
+ {...makeRecord('rooms-ui','al-sadd',[
+   makeItem('Bathroom::Wall'),makeItem('Bathroom::Flooring'),
+   makeItem('Bedroom::Wardrobe'),makeItem('gaming::pc')
+ ]),date:'2026-12-03T12:00:00Z'}
+],()=>{
+ run("data.recordsProperty='al-sadd';data.lastInspectionId='rooms-ui';nav('last-inspection-record')");
+ const html=el('app').innerHTML;
+ assert.equal((html.match(/<details class="room-card history-room inspection-record-room">/g)||[]).length,3);
+ assert.equal((html.match(/<summary class="room-head inspection-record-room-toggle">/g)||[]).length,3);
+ assert.equal((html.match(/class="inspection-record-chevron"/g)||[]).length,3);
+ assert.doesNotMatch(html,/<details class="room-card history-room inspection-record-room" open/);
+ const bathroom=html.slice(html.indexOf('<summary class="room-head inspection-record-room-toggle">'));
+ assert.match(bathroom,/<strong>Bathroom<\/strong><small>2 recorded items<\/small>/);
+ assert.match(html,/<strong>Bedroom<\/strong><small>1 recorded item<\/small>/);
+ assert.match(html,/<strong>gaming<\/strong><small>1 recorded item<\/small>/);
+ assert.match(html,/<h4 class="inspection-item-heading">Flooring<\/h4>/);
+ assert.match(html,/<h4 class="inspection-item-heading">pc<\/h4>/);
+ assert.match(html,/data-a="last-to-previous-records"/);
+ assert.match(html,/data-v="last-inspections"/);
+}));
+test('Room accordion styling and icon mapping match on web and Android without extra screens',()=>{
+ for(const p of ['docs/app.js','app/src/main/assets/app.js']){
+  const source=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.match(source,/roomInfo\?\.icon\|\|'folder'/);
+  assert.match(source,/<details class="room-card history-room inspection-record-room">/);
+  assert.match(source,/class="inspection-record-room-body"/);
+  assert.match(source,/<\/div><\/details>/);
+ }
+ for(const p of ['docs/styles.css','app/src/main/assets/styles.css']){
+  const css=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.match(css,/\.inspection-record-room\[open\] \.inspection-record-chevron\{transform:rotate\(180deg\)\}/);
+  assert.match(css,/\.inspection-record-room-toggle:focus-visible/);
+  assert.match(css,/\.inspection-record-room-body\{[^}]*border-top:/);
+ }
+});
 test('Selected inspection links directly to Previous Records for the same property',()=>withHistory([
  {...makeRecord('chosen','al-sadd',[makeItem('Bedroom::Wardrobe'),makeItem('Bathroom::Sink')]),date:'2026-12-03T12:00:00Z'},
  {...makeRecord('other-property','west-bay',[makeItem('Living Room::Wall')]),date:'2026-12-03T13:00:00Z'}
@@ -433,16 +469,16 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261203-previous-record-link-v39/);
- assert.match(html,/app\.js\?v=mp-20261203-previous-record-link-v39/);
- assert.match(sw,/moveproof-ios-shell-2026-12-03-v39-previous-record-link/);
+ assert.match(html,/styles\.css\?v=mp-20261203-inspection-room-folders-v40/);
+ assert.match(html,/app\.js\?v=mp-20261203-inspection-room-folders-v40/);
+ assert.match(sw,/moveproof-ios-shell-2026-12-03-v40-inspection-room-folders/);
  assert.match(html,/pwa-init\.js\?v=mp-20261203-fresh-root-v35/);
- assert.match(sw,/app\.js\?v=mp-20261203-previous-record-link-v39/);
+ assert.match(sw,/app\.js\?v=mp-20261203-inspection-room-folders-v40/);
  assert.match(sw,/new Request\(req,\{cache:'reload'\}\)/);
  assert.match(sw,/cache\.addAll\(fresh\)/);
  assert.match(init,/controllerchange/);
  assert.match(init,/data\.page!=='dashboard'/);
- assert.match(sw,/styles\.css\?v=mp-20261203-previous-record-link-v39/);
+ assert.match(sw,/styles\.css\?v=mp-20261203-inspection-room-folders-v40/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
