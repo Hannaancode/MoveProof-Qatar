@@ -314,6 +314,35 @@ test('Last inspection opens the exact inspection and all its saved items, not an
  run("nav('last-inspections')");
  assert.equal(run('data.page'),'last-inspections');
 }));
+test('Selected inspection links directly to Previous Records for the same property',()=>withHistory([
+ {...makeRecord('chosen','al-sadd',[makeItem('Bedroom::Wardrobe'),makeItem('Bathroom::Sink')]),date:'2026-12-03T12:00:00Z'},
+ {...makeRecord('other-property','west-bay',[makeItem('Living Room::Wall')]),date:'2026-12-03T13:00:00Z'}
+],()=>{
+ run("data.propertyId='al-sadd';data.recordsProperty='al-sadd';data.lastInspectionId='chosen';nav('last-inspection-record')");
+ const page=el('app').innerHTML;
+ assert.ok(page.includes('data-a="nav" data-v="last-inspections"'));
+ assert.ok(page.includes('data-a="last-to-previous-records"'));
+ assert.ok(page.indexOf('Back to saved inspections')<page.indexOf('View in Previous Records'));
+ el('app').handlers.click({target:{closest(){return {dataset:{a:'last-to-previous-records'}}}}});
+ assert.equal(run('data.page'),'record-items');
+ assert.equal(run('data.recordsProperty'),'al-sadd');
+ assert.equal(run('data.recordsItem'),'Bedroom::Wardrobe');
+ assert.equal(run('data.recordsRoom'),'');
+ assert.match(el('app').innerHTML,/Choose a room and item/);
+ assert.match(el('app').innerHTML,/Al Sadd Apartment/);
+ assert.doesNotMatch(el('app').innerHTML,/West Bay Apartment/);
+}));
+test('Previous Records shortcut is unavailable for deleted inspections and implemented on both platforms',()=>{
+ for(const p of ['docs/app.js','app/src/main/assets/app.js']){
+  const source=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.match(source,/data-a="last-to-previous-records"/);
+  assert.match(source,/case 'last-to-previous-records':/);
+ }
+ withHistory([],()=>{
+  run("data.recordsProperty='al-sadd';data.lastInspectionId='deleted';nav('last-inspection-record')");
+  assert.doesNotMatch(el('app').innerHTML,/data-a="last-to-previous-records"/);
+ });
+});
 test('Last inspection supports more than ten chronological entries and empty selected property',()=>withHistory([
  ...Array.from({length:11},(_,i)=>({...makeRecord('al-'+i,'al-sadd',[makeItem('Bedroom::Wall')]),date:new Date(Date.UTC(2026,10,i+1)).toISOString()})),
  makeRecord('foreign','west-bay',[makeItem('Living Room::Wall')])
@@ -404,16 +433,16 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261203-latest-badge-v38/);
- assert.match(html,/app\.js\?v=mp-20261203-latest-badge-v38/);
- assert.match(sw,/moveproof-ios-shell-2026-12-03-v38-latest-badge/);
+ assert.match(html,/styles\.css\?v=mp-20261203-previous-record-link-v39/);
+ assert.match(html,/app\.js\?v=mp-20261203-previous-record-link-v39/);
+ assert.match(sw,/moveproof-ios-shell-2026-12-03-v39-previous-record-link/);
  assert.match(html,/pwa-init\.js\?v=mp-20261203-fresh-root-v35/);
- assert.match(sw,/app\.js\?v=mp-20261203-latest-badge-v38/);
+ assert.match(sw,/app\.js\?v=mp-20261203-previous-record-link-v39/);
  assert.match(sw,/new Request\(req,\{cache:'reload'\}\)/);
  assert.match(sw,/cache\.addAll\(fresh\)/);
  assert.match(init,/controllerchange/);
  assert.match(init,/data\.page!=='dashboard'/);
- assert.match(sw,/styles\.css\?v=mp-20261203-latest-badge-v38/);
+ assert.match(sw,/styles\.css\?v=mp-20261203-previous-record-link-v39/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
