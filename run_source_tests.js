@@ -6,7 +6,7 @@ const outputs=[];
 const elements={};
 function el(id){if(!elements[id])elements[id]={id,innerHTML:'',textContent:'',value:'',open:false,classList:{add(){},remove(){}},handlers:{},addEventListener(type,handler){this.handlers[type]=handler},focus(){},style:{},clientWidth:390,clientHeight:600,setAttribute(name,value){this[name]=value},showModal(){this.open=true},close(){this.open=false},getContext(){return {drawImage(){}}},toDataURL(){return 'data:image/jpeg;base64,ZmFrZQ=='},play:async()=>{}};return elements[id]}
 const storage=new Map();
-const doc={getElementById:el,createElement:(tag)=>el('created-'+tag),querySelector:()=>el('query'),addEventListener(){}};
+const doc={getElementById:el,createElement:(tag)=>el('created-'+tag),querySelector:()=>el('query'),handlers:{},addEventListener(type,handler){this.handlers[type]=handler}};
 const ctx={document:doc,window:{isSecureContext:true,scrollTo(){},addEventListener(){},navigator:null},navigator:{},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},crypto:require('node:crypto').webcrypto,structuredClone,Date,Math,JSON,String,console,clearTimeout,setTimeout,confirm:()=>true};
 ctx.globalThis=ctx;
 const sandbox=vm.createContext(ctx);
@@ -316,8 +316,8 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
  assert.match(html,/styles\.css\?v=mp-20261202-reflow-v32/);
- assert.match(html,/app\.js\?v=mp-20261201-accessibility-v30/);
- assert.match(sw,/moveproof-ios-shell-2026-12-02-v32-reflow/);
+ assert.match(html,/app\.js\?v=mp-20261203-left-edge-back-v33/);
+ assert.match(sw,/moveproof-ios-shell-2026-12-03-v33-left-edge-back/);
  assert.match(sw,/styles\.css\?v=mp-20261202-reflow-v32/);
  assert.match(init,/updateViaCache:'none'/);
 });
@@ -1364,6 +1364,66 @@ test('Condition label and radio both support tapping again to deselect',()=>{
   assert.match(js,/selectedLabel=e\.target\.closest\('\.condition-choice'\)/);
   assert.match(js,/case 'undo-ack':undoEvidenceAcknowledgment\(v\)/);
  }
+});
+test('Left-edge swipe navigates back but right-edge and vertical swipes do not',()=>{
+ const previous={
+  draft:run('data.draft'),drafts:run('data.drafts'),page:run('data.page'),
+  selectedKey:run('data.selectedKey'),returnReview:run('data.returnReview'),
+  showPropertyForm:run('data.showPropertyForm')
+ };
+ const gesture=(fromX,fromY,toX,toY)=>{
+  let prevented=false;
+  const target={closest:()=>null};
+  doc.handlers.touchstart({touches:[{clientX:fromX,clientY:fromY}],target,cancelable:true,preventDefault(){prevented=true}});
+  doc.handlers.touchend({changedTouches:[{clientX:toX,clientY:toY}]});
+  return prevented;
+ };
+ try{
+  run("data.draft={id:'swipe-test',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wardrobe'],details:{'Bedroom::Wardrobe':{condition:'Good'}},custom:[],rooms:baseDraftRooms()};data.drafts=[data.draft];data.selectedKey='Bedroom::Wardrobe';data.showPropertyForm=false;data.returnReview=false;nav('condition')");
+  assert.equal(gesture(370,140,245,145),false);
+  assert.equal(run('data.page'),'condition');
+  assert.equal(gesture(12,140,27,280),true);
+  assert.equal(run('data.page'),'condition');
+  assert.equal(gesture(12,140,112,145),true);
+  assert.equal(run('data.page'),'rooms');
+  assert.equal(gesture(12,140,112,145),true);
+  assert.equal(run('data.page'),'dashboard');
+  assert.equal(gesture(12,140,112,145),false);
+  assert.equal(run('data.page'),'dashboard');
+  run("nav('review')");
+  assert.equal(gesture(12,140,112,145),true);
+  assert.equal(run('data.page'),'condition');
+  run("data.returnReview=true;nav('condition')");
+  assert.equal(gesture(12,140,112,145),true);
+  assert.equal(run('data.page'),'review');
+  run("nav('condition')");
+  el('photo-dialog').open=true;
+  assert.equal(gesture(12,140,112,145),false);
+  assert.equal(run('data.page'),'condition');
+  el('photo-dialog').open=false;
+  // A tap on a control, even near the edge, is not intercepted.
+  doc.handlers.touchstart({touches:[{clientX:12,clientY:140}],target:{closest:()=>({tagName:'BUTTON'})},cancelable:true,preventDefault(){throw Error('intercepted a button')}});
+  doc.handlers.touchend({changedTouches:[{clientX:120,clientY:143}]});
+  assert.equal(run('data.page'),'condition');
+ }finally{
+  el('photo-dialog').open=false;
+  ctx.swipeRestore=previous;
+  run("data.draft=swipeRestore.draft;data.drafts=swipeRestore.drafts;data.page=swipeRestore.page;data.selectedKey=swipeRestore.selectedKey;data.returnReview=swipeRestore.returnReview;data.showPropertyForm=swipeRestore.showPropertyForm;render()");
+  delete ctx.swipeRestore;
+ }
+});
+test('Only left-edge Back swipe is wired on Android and iPhone',()=>{
+ for(const path of ['app/src/main/assets/app.js','docs/app.js']){
+  const js=fs.readFileSync(require('node:path').join(__dirname,path),'utf8');
+  assert.match(js,/function moveProofLeftEdgeBack\(/);
+  assert.match(js,/touch\.clientX>24/);
+  assert.match(js,/dx>=65/);
+  assert.match(js,/addEventListener\('touchstart'/);
+  assert.match(js,/passive:false/);
+  assert.doesNotMatch(js,/function moveProofRightEdgeForward\(/);
+ }
+ const java=fs.readFileSync(require('node:path').join(__dirname,'app/src/main/java/qa/moveproof/inspection/MainActivity.java'),'utf8');
+ assert.match(java,/moveProofLeftEdgeBack\(\)/);
 });
 (async()=>{
 
