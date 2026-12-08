@@ -469,16 +469,16 @@ test('iPhone PWA assets are versioned to bypass an old cached colour sheet',()=>
  const html=fs.readFileSync(path.join(__dirname,'docs/index.html'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'docs/sw.js'),'utf8');
  const init=fs.readFileSync(path.join(__dirname,'docs/pwa-init.js'),'utf8');
- assert.match(html,/styles\.css\?v=mp-20261203-inspection-room-folders-v40/);
- assert.match(html,/app\.js\?v=mp-20261203-inspection-room-folders-v40/);
- assert.match(sw,/moveproof-ios-shell-2026-12-03-v40-inspection-room-folders/);
+ assert.match(html,/styles\.css\?v=mp-20261208-stepper-item-saved-v41/);
+ assert.match(html,/app\.js\?v=mp-20261208-stepper-item-saved-v41/);
+ assert.match(sw,/moveproof-ios-shell-2026-12-08-v41-stepper-item-saved/);
  assert.match(html,/pwa-init\.js\?v=mp-20261203-fresh-root-v35/);
- assert.match(sw,/app\.js\?v=mp-20261203-inspection-room-folders-v40/);
+ assert.match(sw,/app\.js\?v=mp-20261208-stepper-item-saved-v41/);
  assert.match(sw,/new Request\(req,\{cache:'reload'\}\)/);
  assert.match(sw,/cache\.addAll\(fresh\)/);
  assert.match(init,/controllerchange/);
  assert.match(init,/data\.page!=='dashboard'/);
- assert.match(sw,/styles\.css\?v=mp-20261203-inspection-room-folders-v40/);
+ assert.match(sw,/styles\.css\?v=mp-20261208-stepper-item-saved-v41/);
  assert.match(init,/updateViaCache:'none'/);
 });
 
@@ -942,6 +942,121 @@ test('Other Room requires a name and creates a selectable custom room beside def
  el('room-type').value='Other';el('room-name').value='Home Study';
  run('addRoomFromForm()');
  assert.equal(run("draftRooms().filter(r=>r.name==='Home Study').length"),1);
+});
+test('Clickable progress steps navigate safely and do not bypass missing selections',()=>{
+ const prior={draft:run('data.draft'),drafts:run('data.drafts'),key:run('data.selectedKey'),page:run('data.page'),returnReview:run('data.returnReview'),room:run('data.openedRoom')};
+ ctx.stepRestore=prior;
+ try{
+  run("data.draft={id:'step-taps',propertyId:'al-sadd',type:'move-in',selected:[],custom:[],rooms:baseDraftRooms(),details:{}};data.drafts=[data.draft];data.selectedKey=null;nav('rooms')");
+  let html=el('app').innerHTML;
+  assert.equal((html.match(/data-a="inspection-step"/g)||[]).length,4);
+  assert.match(html,/data-v="2" aria-current="step"/);
+  assert.match(html,/aria-label="Go to Review step"/);
+  run('goToInspectionStep(4)');
+  assert.equal(run('data.page'),'rooms');
+  run("data.draft.selected=['Bedroom::Wall'];goToInspectionStep(4)");
+  assert.equal(run('data.page'),'review');
+  assert.match(el('app').innerHTML,/Finish inspection unavailable/);
+  run('goToInspectionStep(3)');
+  assert.equal(run('data.page'),'condition');
+  assert.equal(run('data.selectedKey'),'Bedroom::Wall');
+  run('goToInspectionStep(2)');
+  assert.equal(run('data.page'),'rooms');
+  run('goToInspectionStep(1)');
+  assert.equal(run('data.page'),'dashboard');
+  assert.equal(run('data.draft.id'),'step-taps');
+ } finally{
+  run("data.draft=stepRestore.draft;data.drafts=stepRestore.drafts;data.selectedKey=stepRestore.key;data.page=stepRestore.page;data.returnReview=stepRestore.returnReview;data.openedRoom=stepRestore.room;render();persist()");
+  delete ctx.stepRestore;
+ }
+});
+test('Save item opens Item saved confirmation without automatically advancing',()=>{
+ const prior={draft:run('data.draft'),drafts:run('data.drafts'),key:run('data.selectedKey'),page:run('data.page'),returnReview:run('data.returnReview'),room:run('data.openedRoom')};
+ ctx.itemRestore=prior;
+ try{
+  run("data.draft={id:'saved-popup',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wall','Bedroom::Door'],custom:[],rooms:baseDraftRooms(),details:{}};data.drafts=[data.draft];data.selectedKey='Bedroom::Wall';data.returnReview=false;nav('condition')");
+  run("detail().condition='Good';saveItem()");
+  assert.equal(el('item-saved-dialog').open,true);
+  assert.equal(el('room-complete-dialog').open,false);
+  assert.equal(run('data.selectedKey'),'Bedroom::Wall');
+  assert.match(el('item-saved-description').textContent,/Wall saved successfully/);
+  assert.match(el('item-saved-next').textContent,/Move to next item/);
+  assert.equal(run("data.draft.details['Bedroom::Wall'].condition"),'Good');
+  el('item-saved-next').handlers.click();
+  assert.equal(el('item-saved-dialog').open,false);
+  assert.equal(run('data.selectedKey'),'Bedroom::Door');
+  assert.equal(run('data.page'),'condition');
+  run("detail().condition='Unsure';saveItem()");
+  assert.equal(el('item-saved-dialog').open,true);
+  assert.match(el('item-saved-next').textContent,/Review inspection/);
+  el('item-saved-next').handlers.click();
+  assert.equal(run('data.page'),'review');
+  assert.match(el('app').innerHTML,/Finish inspection unavailable/);
+ }finally{
+  el('item-saved-dialog').open=false;el('room-complete-dialog').open=false;
+  run("data.draft=itemRestore.draft;data.drafts=itemRestore.drafts;data.selectedKey=itemRestore.key;data.page=itemRestore.page;data.returnReview=itemRestore.returnReview;data.openedRoom=itemRestore.room;render();persist()");
+  delete ctx.itemRestore;
+ }
+});
+test('Item saved popup Save as draft preserves item data and opens Saved drafts',()=>{
+ const prior={draft:run('data.draft'),drafts:run('data.drafts'),key:run('data.selectedKey'),page:run('data.page'),returnReview:run('data.returnReview'),room:run('data.openedRoom')};
+ ctx.draftPopupRestore=prior;
+ try{
+  run("data.draft={id:'saved-popup-draft',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wall','Bedroom::Door'],custom:[],rooms:baseDraftRooms(),details:{}};data.drafts=[data.draft];data.selectedKey='Bedroom::Wall';data.returnReview=false;nav('condition')");
+  run("detail().condition='Damaged';saveItem()");
+  assert.equal(el('item-saved-dialog').open,true);
+  el('item-saved-draft').handlers.click();
+  assert.equal(el('item-saved-dialog').open,false);
+  assert.equal(run('data.page'),'drafts');
+  assert.equal(run('data.draft'),null);
+  const saved=JSON.parse(storage.get('moveproof-qatar-prototype-v1'));
+  assert.equal(saved.drafts.find(d=>d.id==='saved-popup-draft').details['Bedroom::Wall'].condition,'Damaged');
+ }finally{
+  el('item-saved-dialog').open=false;el('room-complete-dialog').open=false;
+  run("data.draft=draftPopupRestore.draft;data.drafts=draftPopupRestore.drafts;data.selectedKey=draftPopupRestore.key;data.page=draftPopupRestore.page;data.returnReview=draftPopupRestore.returnReview;data.openedRoom=draftPopupRestore.room;render();persist()");
+  delete ctx.draftPopupRestore;
+ }
+});
+test('Room completed popup is reused and can Save as draft instead of showing Item saved',()=>{
+ const prior={draft:run('data.draft'),drafts:run('data.drafts'),key:run('data.selectedKey'),page:run('data.page'),returnReview:run('data.returnReview'),room:run('data.openedRoom')};
+ ctx.roomPopupRestore=prior;
+ try{
+  run("data.draft={id:'room-popup-draft',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wall','Kitchen::Wall'],custom:[],rooms:baseDraftRooms(),details:{}};data.drafts=[data.draft];data.selectedKey='Bedroom::Wall';data.returnReview=false;nav('condition')");
+  run("detail().condition='Good';saveItem()");
+  assert.equal(el('room-complete-dialog').open,true);
+  assert.equal(el('item-saved-dialog').open,false);
+  assert.match(el('room-complete-title').textContent,/Bedroom completed/);
+  el('room-complete-save-draft').handlers.click();
+  assert.equal(el('room-complete-dialog').open,false);
+  assert.equal(run('data.page'),'drafts');
+  assert.equal(run('data.draft'),null);
+  const saved=JSON.parse(storage.get('moveproof-qatar-prototype-v1'));
+  assert.equal(saved.drafts.find(d=>d.id==='room-popup-draft').details['Bedroom::Wall'].condition,'Good');
+ }finally{
+  el('item-saved-dialog').open=false;el('room-complete-dialog').open=false;
+  run("data.draft=roomPopupRestore.draft;data.drafts=roomPopupRestore.drafts;data.selectedKey=roomPopupRestore.key;data.page=roomPopupRestore.page;data.returnReview=roomPopupRestore.returnReview;data.openedRoom=roomPopupRestore.room;render();persist()");
+  delete ctx.roomPopupRestore;
+ }
+});
+test('Both platforms render clickable steps and both save-as-draft dialogs',()=>{
+ for(const p of ['docs/app.js','app/src/main/assets/app.js']){
+  const source=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.match(source,/data-a="inspection-step"/);
+  assert.match(source,/case 'inspection-step':goToInspectionStep\(Number\(v\)\)/);
+  assert.match(source,/function showItemSavedPrompt\(/);
+  assert.match(source,/function saveDraftAndExit\(/);
+  assert.match(source,/room-complete-save-draft/);
+ }
+ for(const p of ['docs/index.html','app/src/main/assets/index.html']){
+  const html=fs.readFileSync(path.join(__dirname,p),'utf8');
+  for(const id of ['item-saved-dialog','item-saved-title','item-saved-next','item-saved-draft','room-complete-save-draft'])assert.match(html,new RegExp('id="'+id+'"'));
+ }
+ for(const p of ['docs/styles.css','app/src/main/assets/styles.css']){
+  const css=fs.readFileSync(path.join(__dirname,p),'utf8');
+  assert.match(css,/\.stepper button\.step:focus-visible/);
+ }
+ const java=fs.readFileSync(path.join(__dirname,'app/src/main/java/qa/moveproof/inspection/MainActivity.java'),'utf8');
+ assert.match(java,/itemSavedDialog\.open/);
 });
 test('Completing the final item in a room prompts for another selected room',()=>{
  run("data.draft.selected=['Bedroom::Wardrobe','Bedroom 2::Wardrobe','Living Room 2::Sofa'];data.selectedKey='Bedroom::Wardrobe';data.openedRoom='Bedroom';data.draft.details={};");
