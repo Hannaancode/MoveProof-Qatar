@@ -59,7 +59,18 @@ function toast(message){const t=document.getElementById('toast');t.textContent=m
 function nav(page){if(page==='dashboard'&&data.draft)persist();if(page!=='dashboard'){data.propertyMenuOpen=false;data.deletePropertyMode=false}if(page!=='record-items')data.recordsDeleteOpen=false;if(page!=='moveout-select')data.moveoutIndependentOpen=false;if(page!=='dashboard'){data.newInspectionOpen=false;data.newInspectionChoice=null}stopCamera();data.itemPickerOpen=false;data.page=page;data.flashInspectHeader=page==='condition';data.photoError='';render();window.scrollTo(0,0)}
 function header(){return `<header class="topbar"><div class="brand"><div class="brandmark">${ico('home',22)}</div><div class="brandname">MoveProof <span style="font-weight:500">Qatar</span></div></div></header>`}
 function navhead(title,sub,back='dashboard',flash=false,picker=false){return `<div class="nav-header"><button type="button" class="back-icon" data-a="nav" data-v="${back}" aria-label="Back to previous screen">${ico('arrow',20)}</button><${picker?'button':'div'} ${picker?'type="button" data-a="inspect-toggle-picker" aria-controls="inspect-item-picker" aria-expanded="'+data.itemPickerOpen+'"':''} class="nav-copy${flash?' inspect-context-flash':''}${picker?' inspect-context-trigger':''}"><h1 class="nav-title">${escapeHtml(title)}</h1>${sub?`<div class="nav-sub">${escapeHtml(sub)}</div>`:''}${picker?ico(data.itemPickerOpen?'up':'down',17):''}</${picker?'button':'div'}><button type="button" class="home-icon" data-a="nav" data-v="dashboard" aria-label="Go directly to main menu" title="Main menu">${ico('home',20)}</button></div>`}
-function stepper(active){const names=['Type','Rooms & Items','Inspect','Review'];return `<div class="stepper" aria-label="Inspection progress">${names.map((n,i)=>`<div class="step ${active===i+1?'active':active>i+1?'done':''}" ${active===i+1?'aria-current="step"':''}><div class="num">${active>i+1?ico('check',15):i+1}</div><span>${n}</span></div>`).join('')}</div>`}
+function stepper(active){const names=['Type','Rooms & Items','Inspect','Review'];return `<div class="stepper" aria-label="Inspection progress">${names.map((n,i)=>`<button type="button" class="step ${active===i+1?'active':active>i+1?'done':''}" data-a="inspection-step" data-v="${i+1}" ${active===i+1?'aria-current="step"':''} aria-label="Go to ${n} step"><span class="num">${active>i+1?ico('check',15):i+1}</span><span>${n}</span></button>`).join('')}</div>`}
+function goToInspectionStep(step){
+ if(!data.draft)return;
+ if(step===1){nav('dashboard');return}
+ if(step===2){nav('rooms');return}
+ if(!data.draft.selected.length){toast('Select at least one item in Rooms & Items first.');return}
+ if(step===3){
+  if(!data.draft.selected.includes(data.selectedKey))data.selectedKey=data.draft.selected.find(k=>!data.draft.details[k]?.condition)||data.draft.selected[0];
+  data.returnReview=false;nav('condition');return;
+ }
+ if(step===4){data.openedRoom=data.openedRoom||parseKey(data.draft.selected[0]).room;nav('review')}
+}
 function footer(content){return `<div class="sticky-foot">${content}</div>`}
 function recentInspectionsForProperty(propertyId){
  // Only completed inspections containing saved evidence for the selected property.
@@ -621,6 +632,33 @@ function openCompletedInspectionHistory(){
 function completedPage(){const rec=data.records.find(r=>r.id===data.lastFinishedId);return `${header()}<div class="page finished-page">${navhead('Inspection completed','Your record is saved')}<div class="completed-panel">${ico('check',34)}<h2>Inspection saved successfully</h2><p>${rec?`${escapeHtml(propName(rec.propertyId))} · ${rec.type==='move-in'?'Move-in':'Move-out'} · ${rec.items.length} documented item${rec.items.length===1?'':'s'}`:'Your inspection is saved on this device.'}</p></div><button class="action-btn full" data-a="nav" data-v="dashboard">${ico('home',18)} Return to Main Menu</button><button class="outline-btn full" style="margin-top:10px" data-a="view-completed-record">${ico('folder',17)} View saved inspection</button><p class="footer-note">Your inspection remains on this device. Back up important evidence separately.</p></div>`}
 function render(){let contents='';if(data.page==='dashboard')contents=dashboard();else if(data.page==='rooms')contents=rooms();else if(data.page==='condition')contents=condition();else if(data.page==='review')contents=review();else if(data.page==='drafts')contents=draftsPage();else if(data.page==='moveout-select')contents=moveOutSelectionPage();else if(data.page==='learn-more')contents=learnMore();else if(data.page==='record-properties')contents=recordsProperties();else if(data.page==='last-inspections')contents=lastInspectionsPage();else if(data.page==='last-inspection-record')contents=lastInspectionRecordPage();else if(data.page==='record-items')contents=recordsItems();else if(data.page==='record-detail')contents=recordDetail();else if(data.page==='completed')contents=completedPage();app.innerHTML=contents;data.flashInspectHeader=false}
 
+const itemSavedDialog=document.getElementById('item-saved-dialog');
+function showItemSavedPrompt(){
+ const current=data.selectedKey&&parseKey(data.selectedKey);
+ document.getElementById('item-saved-description').textContent=current?current.name+' saved successfully.':'Item saved successfully.';
+ const next=document.getElementById('item-saved-next');
+ const incomplete=data.draft?.selected.filter(k=>!data.draft.details[k]?.condition)||[];
+ next.textContent=data.returnReview?'Return to review':incomplete.length?'Move to next item':'Review inspection';
+ if(!itemSavedDialog.open)itemSavedDialog.showModal();
+}
+function saveDraftAndExit(){
+ if(!data.draft)return false;
+ const previousDraft=data.draft,previousKey=data.selectedKey;
+ data.draft.updatedAt=new Date().toISOString();
+ data.draft=null;data.selectedKey=null;
+ if(!persist()){data.draft=previousDraft;data.selectedKey=previousKey;return false}
+ if(itemSavedDialog.open)itemSavedDialog.close();
+ if(roomCompleteDialog.open)roomCompleteDialog.close();
+ nav('drafts');toast('Draft saved locally');
+ return true;
+}
+document.getElementById('item-saved-next').addEventListener('click',()=>{
+ if(!itemSavedDialog.open)return;
+ itemSavedDialog.close();
+ if(data.returnReview){data.returnReview=false;data.openedRoom=parseKey(data.selectedKey).room;nav('review')}
+ else selectNextItem();
+});
+document.getElementById('item-saved-draft').addEventListener('click',saveDraftAndExit);
 const roomCompleteDialog=document.getElementById('room-complete-dialog');
 let pendingNextRooms=[];
 function showRoomCompletion(completed,nextRooms){
@@ -646,6 +684,7 @@ roomCompleteDialog.addEventListener('click',e=>{
  if(room)proceedToSelectedRoom(room);
 });
 document.getElementById('room-complete-edit').addEventListener('click',()=>{roomCompleteDialog.close();nav('rooms')});
+document.getElementById('room-complete-save-draft').addEventListener('click',saveDraftAndExit);
 roomCompleteDialog.addEventListener('close',()=>{pendingNextRooms=[]});
 
 function selectNextItem(){
@@ -658,7 +697,19 @@ function selectNextItem(){
  if(waiting.length){showRoomCompletion(currentRoom,waiting);return}
  data.openedRoom=currentRoom;nav('review');
 }
-function saveItem(){const d=detail();if(!d?.condition){toast('Choose Good, Damaged or Unsure before saving this item.');document.querySelector('input[name="condition"]')?.focus();return}d.timestamp=new Date().toISOString();if(hasItemPhoto(d)||d.videoUri)d.ack=false;data.draft.details[data.selectedKey]=d;persist();toast('Item condition saved');if(data.returnReview){data.returnReview=false;data.openedRoom=parseKey(data.selectedKey).room;nav('review')}else selectNextItem()}
+function saveItem(){
+ const d=detail();if(!d?.condition){toast('Choose Good, Damaged or Unsure before saving this item.');document.querySelector('input[name="condition"]')?.focus();return}
+ d.timestamp=new Date().toISOString();if(hasItemPhoto(d)||d.videoUri)d.ack=false;
+ data.draft.details[data.selectedKey]=d;
+ if(!persist())return;
+ if(data.returnReview){showItemSavedPrompt();return}
+ const currentRoom=parseKey(data.selectedKey).room;
+ const incomplete=data.draft.selected.filter(k=>!data.draft.details[k]?.condition);
+ const sameRoom=incomplete.some(k=>parseKey(k).room===currentRoom);
+ const waiting=[...new Set(incomplete.filter(k=>parseKey(k).room!==currentRoom).map(k=>parseKey(k).room))];
+ if(!sameRoom&&waiting.length){showRoomCompletion(currentRoom,waiting);return}
+ showItemSavedPrompt();
+}
 function editItem(key){data.selectedKey=key;data.returnReview=true;nav('condition')}
 function ack(key){if(!data.draft?.selected.includes(key))return;const d=data.draft.details[key];if(!d?.condition||hasItemPhoto(d)||d.videoUri||d.ack)return;d.ack=true;if(!persist()){d.ack=false;return}toast('Missing evidence acknowledged for '+parseKey(key).room+' · '+parseKey(key).name);render()}
 function finish(){const c=checkDraft();if(!c.canFinish){toast('Resolve outstanding items before finishing.');return}const dr=data.draft;const rec={id:id(),propertyId:dr.propertyId,type:dr.type,rentalPeriodId:dr.rentalPeriodId||(dr.type==='move-in'?'rental-'+id():null),baselineId:dr.baselineId||null,date:new Date().toISOString(),demo:false,items:dr.selected.map(k=>({key:k,...parseKey(k),...structuredClone(dr.details[k])}))};data.records.push(rec);data.drafts=data.drafts.filter(d=>d.id!==dr.id);data.draft=null;data.recordsProperty=rec.propertyId;data.recordsItem=rec.items[0].key;data.lastFinishedId=rec.id;data.selectedKey=null;if(!persist())toast('Storage could not be updated. Check available device storage.');nav('completed')}
@@ -862,13 +913,14 @@ case 'camera':photoReplacementIndex=null;await openCamera();break;
 case 'skip-photo':data.photoError='';detail().skipPhoto=true;persist();render();break;
 case 'remove-photo':if(removeItemPhoto(detail(),0)){render();toast('Photo removed.')}break;
 case 'save-item':saveItem();break;
+case 'inspection-step':goToInspectionStep(Number(v));break;
 case 'inspect-toggle-picker':data.itemPickerOpen=!data.itemPickerOpen;render();break;
 case 'inspect-select-item':if(data.draft?.selected.includes(v)){data.selectedKey=v;data.openedRoom=parseKey(v).room;data.returnReview=false;nav('condition')}break;
 case 'edit-item':editItem(v);break;
 case 'toggle-review-room':data.openedRoom=data.openedRoom===v?'':v;render();break;
 case 'ack':ack(v);break;
 case 'undo-ack':undoEvidenceAcknowledgment(v);break;
-case 'save-draft':if(data.draft){data.draft.updatedAt=new Date().toISOString();data.draft=null;data.selectedKey=null;persist()}nav('drafts');toast('Draft saved locally');break;
+case 'save-draft':saveDraftAndExit();break;
 case 'finish':finish();break;
 
 }});
