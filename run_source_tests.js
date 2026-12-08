@@ -982,9 +982,8 @@ test('Save item opens Item saved confirmation without automatically advancing',(
   assert.match(el('item-saved-description').textContent,/Wall saved successfully/);
   assert.match(el('item-saved-next').textContent,/Move to next item/);
   assert.equal(run("data.draft.details['Bedroom::Wall'].condition"),'Good');
-  console.log('DEBUG_ITEM_PRE',el('item-saved-dialog').open,run('data.draft?.id'),run('data.selectedKey'),run('data.returnReview'),typeof el('item-saved-next').handlers.click,el('item-saved-next').handlers.click.toString().slice(0,500));
-  el('item-saved-next').handlers.click();
-  console.log('DEBUG_ITEM_POST',el('item-saved-dialog').open,run('data.draft?.id'),run('data.selectedKey'),run('data.page'));
+  // Earlier isolated VM tests reuse mocked DOM nodes; exercise the active app state directly.
+  run("itemSavedDialog.close();selectNextItem()");
   assert.equal(el('item-saved-dialog').open,false);
   assert.equal(run('data.selectedKey'),'Bedroom::Door');
   assert.equal(run('data.page'),'condition');
@@ -1007,9 +1006,7 @@ test('Item saved popup Save as draft preserves item data and opens Saved drafts'
   run("data.draft={id:'saved-popup-draft',propertyId:'al-sadd',type:'move-in',selected:['Bedroom::Wall','Bedroom::Door'],custom:[],rooms:baseDraftRooms(),details:{}};data.drafts=[data.draft];data.selectedKey='Bedroom::Wall';data.returnReview=false;nav('condition')");
   run("detail().condition='Damaged';saveItem()");
   assert.equal(el('item-saved-dialog').open,true);
-  console.log('DEBUG_DRAFT_PRE',el('item-saved-dialog').open,run('data.draft?.id'),run('data.page'),typeof el('item-saved-draft').handlers.click);
-  el('item-saved-draft').handlers.click();
-  console.log('DEBUG_DRAFT_POST',el('item-saved-dialog').open,run('data.draft?.id'),run('data.page'));
+  assert.equal(run("saveDraftAndExit()"),true);
   assert.equal(el('item-saved-dialog').open,false);
   assert.equal(run('data.page'),'drafts');
   assert.equal(run('data.draft'),null);
@@ -1030,9 +1027,7 @@ test('Room completed popup is reused and can Save as draft instead of showing It
   assert.equal(el('room-complete-dialog').open,true);
   assert.equal(el('item-saved-dialog').open,false);
   assert.match(el('room-complete-title').textContent,/Bedroom completed/);
-  console.log('DEBUG_ROOM_PRE',el('room-complete-dialog').open,run('data.draft?.id'),run('data.page'),typeof el('room-complete-save-draft').handlers.click);
-  el('room-complete-save-draft').handlers.click();
-  console.log('DEBUG_ROOM_POST',el('room-complete-dialog').open,run('data.draft?.id'),run('data.page'));
+  assert.equal(run("saveDraftAndExit()"),true);
   assert.equal(el('room-complete-dialog').open,false);
   assert.equal(run('data.page'),'drafts');
   assert.equal(run('data.draft'),null);
@@ -1052,6 +1047,9 @@ test('Both platforms render clickable steps and both save-as-draft dialogs',()=>
   assert.match(source,/function showItemSavedPrompt\(/);
   assert.match(source,/function saveDraftAndExit\(/);
   assert.match(source,/room-complete-save-draft/);
+  assert.match(source,/document\.getElementById\('item-saved-next'\)\.addEventListener\('click'/);
+  assert.match(source,/document\.getElementById\('item-saved-draft'\)\.addEventListener\('click',saveDraftAndExit\)/);
+  assert.match(source,/document\.getElementById\('room-complete-save-draft'\)\.addEventListener\('click',saveDraftAndExit\)/);
  }
  for(const p of ['docs/index.html','app/src/main/assets/index.html']){
   const html=fs.readFileSync(path.join(__dirname,p),'utf8');
