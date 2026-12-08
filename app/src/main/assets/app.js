@@ -642,11 +642,13 @@ function showItemSavedPrompt(){
  if(!itemSavedDialog.open)itemSavedDialog.showModal();
 }
 function saveDraftAndExit(){
+ console.log('DEBUG_SAVE_ENTER',data.draft?.id,data.drafts?.length,data.page);
  if(!data.draft)return false;
  const previousDraft=data.draft,previousKey=data.selectedKey;
  data.draft.updatedAt=new Date().toISOString();
  data.draft=null;data.selectedKey=null;
- if(!persist()){data.draft=previousDraft;data.selectedKey=previousKey;return false}
+ const saved=persist();console.log('DEBUG_SAVE_PERSIST',saved,data.draft?.id,data.drafts?.length);
+ if(!saved){data.draft=previousDraft;data.selectedKey=previousKey;return false}
  if(itemSavedDialog.open)itemSavedDialog.close();
  if(roomCompleteDialog.open)roomCompleteDialog.close();
  nav('drafts');toast('Draft saved locally');
@@ -692,6 +694,7 @@ function selectNextItem(){
  const currentRoom=parseKey(data.selectedKey).room;
  const incomplete=dr.selected.filter(k=>!dr.details[k]?.condition);
  const same=incomplete.find(k=>parseKey(k).room===currentRoom);
+ console.log('DEBUG_NEXT_CHOICE',currentRoom,JSON.stringify(incomplete),same,JSON.stringify(dr.details));
  if(same){data.selectedKey=same;data.returnReview=false;nav('condition');return}
  const waiting=[...new Set(incomplete.map(k=>parseKey(k).room))];
  if(waiting.length){showRoomCompletion(currentRoom,waiting);return}
