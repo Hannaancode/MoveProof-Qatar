@@ -31,6 +31,17 @@
   </dialog>
   
 
+  <dialog id="item-saved-dialog" class="room-complete-dialog item-saved-dialog" aria-modal="true" aria-labelledby="item-saved-title" aria-describedby="item-saved-description">
+    <div class="room-complete-panel">
+      <div class="room-complete-mark" aria-hidden="true">✓</div>
+      <h2 id="item-saved-title">Item saved</h2>
+      <p id="item-saved-description" role="status">Item saved successfully.</p>
+      <div class="room-complete-choices">
+        <button type="button" id="item-saved-next" class="action-btn full">Move to next item</button>
+        <button type="button" id="item-saved-draft" class="outline-btn full">Save as draft</button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="room-complete-dialog" class="room-complete-dialog" aria-modal="true" aria-labelledby="room-complete-title" aria-describedby="room-complete-description">
     <div class="room-complete-panel">
       <div class="room-complete-mark" aria-hidden="true">✓</div>
@@ -38,6 +49,7 @@
       <p id="room-complete-description">Choose the next selected room to inspect.</p>
       <div id="room-complete-choices" class="room-complete-choices"></div>
       <button type="button" id="room-complete-edit" class="outline-btn full">Back to room selection</button>
+      <button type="button" id="room-complete-save-draft" class="outline-btn full room-complete-draft">Save as draft</button>
     </div>
   </dialog>
   <dialog id="confirm-dialog" class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description">
