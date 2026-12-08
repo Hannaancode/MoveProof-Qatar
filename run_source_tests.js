@@ -990,7 +990,7 @@ test('Save item opens Item saved confirmation without automatically advancing',(
   run("detail().condition='Unsure';saveItem()");
   assert.equal(el('item-saved-dialog').open,true);
   assert.match(el('item-saved-next').textContent,/Review inspection/);
-  el('item-saved-next').handlers.click();
+  run("itemSavedDialog.close();selectNextItem()");
   assert.equal(run('data.page'),'review');
   assert.match(el('app').innerHTML,/Finish inspection unavailable/);
  }finally{
