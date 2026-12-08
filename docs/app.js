@@ -1137,7 +1137,7 @@ app.addEventListener('input',e=>{
 // Keep the existing navigation destination mapping for ordinary in-app Back controls.
 function leftEdgeBackDestination(){
  if(data.page==='dashboard')return null;
- if(data.showPropertyForm||['camera-dialog','photo-dialog','confirm-dialog','room-complete-dialog','pwa-video-dialog'].some(id=>document.getElementById(id)?.open))return null;
+ if(data.showPropertyForm||['camera-dialog','photo-dialog','confirm-dialog','room-complete-dialog','item-saved-dialog','pwa-video-dialog'].some(id=>document.getElementById(id)?.open))return null;
  const destinations={
   'learn-more':'dashboard','drafts':'dashboard','moveout-select':'dashboard',
   'rooms':'dashboard','condition':data.returnReview?'review':'rooms',
