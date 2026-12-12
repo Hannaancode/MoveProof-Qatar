@@ -290,7 +290,7 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         // The five screens are SPA states, so WebView history alone does not navigate them.
-        webView.evaluateJavascript("(function(){if(typeof data==='undefined'||typeof nav!=='function')return 'close';if(typeof photoDialog!=='undefined'&&photoDialog.open){closePhoto();return 'handled'};if(typeof dlg!=='undefined'&&dlg.open){stopCamera();return 'handled'};if(typeof confirmDialog!=='undefined'&&confirmDialog.open){confirmDialog.close();return 'handled'};if(typeof moveProofLeftEdgeBack==='function'&&moveProofLeftEdgeBack())return 'handled';return 'close'})()", answer -> {
+        webView.evaluateJavascript("(function(){if(typeof data==='undefined'||typeof nav!=='function')return 'close';if(typeof photoDialog!=='undefined'&&photoDialog.open){closePhoto();return 'handled'};if(typeof dlg!=='undefined'&&dlg.open){stopCamera();return 'handled'};if(typeof confirmDialog!=='undefined'&&confirmDialog.open){confirmDialog.close();return 'handled'};if(typeof itemSavedDialog!=='undefined'&&itemSavedDialog.open){itemSavedDialog.close();return 'handled'};if(typeof roomCompleteDialog!=='undefined'&&roomCompleteDialog.open){roomCompleteDialog.close();return 'handled'};if(typeof moveProofLeftEdgeBack==='function'&&moveProofLeftEdgeBack())return 'handled';return 'close'})()", answer -> {
             if ("\"close\"".equals(answer)) MainActivity.super.onBackPressed();
         });
     }

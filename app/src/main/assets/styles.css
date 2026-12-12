@@ -480,3 +480,9 @@ body{background:#FFFFFF;color:var(--ink)}
 .inspection-record-room-body{padding:6px 13px 13px;border-top:1px solid var(--line)}
 .inspection-record-room-body .inspection-item-heading:first-child{margin-top:10px}
 @media(max-width:420px){.inspection-record-room-toggle .inspection-record-chevron{grid-column:3;grid-row:1;justify-self:end}}
+
+/* Clickable inspection progress steps and confirmation choices */
+.stepper button.step{appearance:none;background:transparent;border:0;padding:0 2px;min-width:0;cursor:pointer;font-family:inherit;line-height:1.2}
+.stepper button.step:focus-visible{outline:2px solid var(--wine);outline-offset:4px;border-radius:8px}
+.stepper button.step:active .num{transform:scale(.95)}
+.room-complete-draft{margin-top:10px}
